@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brass Meridian</title>
+<meta name="claude:search" content="Brass Meridian is a turn-based empire and economy strategy game for a phone held upright. The player links districts by rail, runs mills, trades, courts free states and settles wars against three computer rivals from 1820 to 1920. It has a colourful hex map of an invented continent, new every game. Also known as a 4X, tycoon or grand strategy game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f3b40">
+<style>
+:root{color-scheme:light;--deep:#0f3b40;--mid:#17555b;--line:#2f747a;--paper:#fffdf6;--ink:#1c2422;--soft:#55635f;--red:#d23420;--gold:#ffd76a;--field:#e4efe6;--head:"sans-serif-condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--deep)}
+body{font:16px/1.45 system-ui,Roboto,"Segoe UI",sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3{font-family:var(--head);line-height:1.1;margin:0;text-wrap:balance}
+p{margin:0}
+#app{height:100%;max-width:600px;margin:auto;display:flex;flex-direction:column;background:var(--deep);padding-top:env(safe-area-inset-top,0px)}
+#top{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:6px 8px;color:#fff}
+#top .year{background:none;border:0;font:700 26px/1 var(--head);min-height:44px;padding:0 4px;color:#fff}
+#top .stats{display:flex;justify-content:space-around;gap:4px;font:700 16px/1 var(--head)}
+#top .stats span{display:flex;align-items:center;gap:3px;white-space:nowrap}
+#top .stats .bad{color:#ffb3a5}
+.go{background:var(--red);color:#fff;border:0;border-radius:8px;min-height:46px;padding:0 14px;font:700 18px/1 var(--head);box-shadow:0 3px 0 #8d1f10}
+.go:active{transform:translateY(2px);box-shadow:0 1px 0 #8d1f10}
+#hint{display:block;width:100%;text-align:left;border:0;background:var(--gold);padding:8px 12px;min-height:40px;font-size:14px;line-height:1.3}
+#stage{flex:1;position:relative;overflow:hidden;min-height:0}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#zoom{position:absolute;right:8px;top:8px;display:grid;gap:6px}
+#zoom button{width:44px;height:44px;border:0;border-radius:8px;background:var(--paper);font:700 22px/1 var(--head);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+#panel{position:absolute;inset:0;overflow-y:auto;background:var(--paper);overscroll-behavior:contain}
+#panel>section{padding:16px 16px 20px}
+#panel>section:nth-child(even){background:var(--field)}
+#panel h2{font-size:24px;margin-bottom:4px}
+.note{color:var(--soft);font-size:14px;margin-bottom:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid rgba(28,36,34,.16)}
+.row b,.row h3{font:700 18px/1.2 var(--head)}
+.row small,.small{font-size:13px;color:var(--soft);display:block}
+.wide{grid-column:1/-1}
+.stock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stock button{border:0;background:#fff;border-radius:8px;box-shadow:0 1px 0 rgba(28,36,34,.25);padding:6px 4px;min-height:66px;text-align:center;font-size:13px;line-height:1.2}
+.stock b{display:flex;align-items:center;justify-content:center;gap:3px;font:700 20px/1.2 var(--head)}
+.up{color:#1c7a3c}.down{color:#b3281a}
+.i{width:20px;height:20px;flex:none;vertical-align:-4px}
+.act{border:0;border-radius:8px;background:var(--mid);color:#fff;min-height:44px;padding:6px 12px;font:700 16px/1.15 var(--head);text-align:left}
+.act small{display:block;color:#d6eceb;font:13px/1.25 system-ui,Roboto,sans-serif}
+.act:disabled{background:#dfe4dd;color:#5c6763;cursor:default}.act:disabled small{color:#8d2a1d}
+.act.hot{background:var(--red)}
+.act.plain{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.act.plain:not(:disabled) small{color:var(--soft)}
+.act.on{background:var(--gold);color:var(--ink);box-shadow:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.step{display:flex;align-items:center;gap:2px}
+.step button{width:44px;height:44px;border:0;border-radius:8px;background:var(--mid);color:#fff;font:700 24px/1 var(--head)}
+.step button:disabled{background:#d5dbd4;color:#8b9691}
+.step b{min-width:52px;text-align:center;font:700 18px/1.1 var(--head)}
+.bar{height:10px;border-radius:5px;background:rgba(28,36,34,.14);overflow:hidden}
+.bar i{display:block;height:100%}
+.parts{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);background:var(--mid);padding:6px;gap:4px}
+.parts button{position:relative;border:0;border-radius:8px;background:none;color:#fff;min-height:44px;padding:0 4px;font:700 16px/1 var(--head)}
+.parts .on{background:var(--paper);color:var(--ink)}
+.parts i{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--mid)}.parts .on i{background:var(--red);box-shadow:none}
+.says{margin:4px 0 8px}.says b{font:700 19px/1 var(--head)}
+.gauge{--on:var(--mid);display:flex;height:22px;border-radius:5px;overflow:hidden;box-shadow:inset 0 0 0 1.5px var(--line);background:#fff;margin:6px 0}
+.gauge.cells{gap:3px;overflow:visible;box-shadow:none;background:none}
+.gauge.cells i{flex:1;max-width:44px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--line);background:#fff}
+.gauge .on,.gauge.cells .on,.legend .on{background:var(--on,var(--mid))}
+.gauge .held,.gauge.cells .held,.legend .held{background:repeating-linear-gradient(135deg,var(--red) 0 4px,#ffe1d8 4px 9px);box-shadow:inset 0 0 0 1.5px var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft);margin:6px 0 10px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:16px;height:14px;border-radius:3px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.small.down{color:#b3281a;font-weight:600}
+.step b small{color:var(--soft);display:block;font:13px/1.2 system-ui,Roboto,sans-serif}
+.feeds{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.feeds button{display:flex;align-items:center;gap:5px;border:0;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px rgba(28,36,34,.25);min-height:44px;padding:4px 10px;font-size:14px}
+.feeds .lacks{color:#b3281a;font-weight:600;box-shadow:inset 0 0 0 1.5px var(--red)}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:center;font-size:14px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:74%;overflow-y:auto;background:var(--paper);border-radius:16px 16px 0 0;padding:12px 16px 16px;box-shadow:0 -6px 24px rgba(0,0,0,.35);overscroll-behavior:contain}
+#sheet header,.dlg header{display:flex;justify-content:space-between;align-items:start;gap:8px}
+#sheet h2{font-size:24px}
+.x{width:44px;height:44px;border:0;background:none;font-size:26px;line-height:1;margin:-6px -10px 0 0;flex:none}
+.view{position:relative;margin:-12px -16px 12px;border-radius:16px 16px 0 0;overflow:hidden;background:#cdb98d center/cover;aspect-ratio:640/300}
+.place{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
+.view span{position:absolute;left:12px;bottom:10px;background:rgba(20,28,26,.82);color:#fff;border-radius:6px;padding:4px 10px;font:700 15px/1.2 var(--head)}
+.grown{animation:grow .9s ease-out}@keyframes grow{from{opacity:0;transform:scale(1.06)}}
+#toast{position:absolute;left:12px;right:12px;bottom:12px;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
+#toast.on{opacity:1;transform:none}
+#tabs{display:grid;grid-template-columns:repeat(6,1fr);background:var(--deep);padding-bottom:env(safe-area-inset-bottom,0px)}
+#tabs button{border:0;background:none;color:#cfe5e3;min-height:58px;padding:4px 0;font:700 14px/1.1 var(--head);display:grid;justify-items:center;align-content:center;gap:3px}
+#tabs svg{width:24px;height:24px;fill:currentColor}
+#tabs .on{background:var(--gold);color:var(--ink)}
+#modal,#title{position:fixed;inset:0;z-index:5}
+#modal{background:rgba(9,32,35,.72);display:grid;place-items:center;padding:16px}
+.dlg{background:var(--paper);border-radius:16px;max-width:520px;width:100%;max-height:100%;overflow-y:auto;padding:18px;user-select:text;-webkit-user-select:text}
+.dlg h2{font-size:28px}.dlg h3{font-size:19px;margin:16px 0 4px}
+.dlg ul{margin:8px 0;padding-left:20px}.dlg li{margin:5px 0}
+.dlg .go,.dlg .act{margin-top:12px}
+.dlg textarea{width:100%;height:110px;font-size:16px;border:1.5px solid var(--line);border-radius:8px;padding:8px;background:#fff}
+.clash{background:var(--field);border-radius:10px;padding:10px 12px;margin-top:8px}
+#title{background:#f2b48c;overflow-y:auto}
+#title>div{max-width:600px;min-height:100%;margin:auto;display:flex;flex-direction:column;background:var(--deep)}
+#title .scene{display:block;width:100%;height:auto;flex:none}
+#title form{padding:18px 20px calc(24px + env(safe-area-inset-bottom,0px));color:#fff;display:grid;gap:12px;flex:1;align-content:start}
+#title h1{font-size:clamp(40px,12vw,56px);line-height:1}
+#title label{display:grid;gap:4px;font-size:14px}
+#title input,#title select{min-height:46px;border:0;border-radius:8px;padding:0 12px;background:var(--paper);color:var(--ink);font-size:16px;width:100%}
+#title .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#title .go{min-height:54px;font-size:21px}
+#title .act{text-align:center}
+.banner{display:block;width:100%;height:auto;min-height:118px}
+.who{display:flex;align-items:center;gap:10px}
+.unit{width:50px;height:52px;flex:none}
+.clash .scene{display:block;width:calc(100% + 24px);height:auto;margin:-10px -12px 10px;border-radius:10px 10px 0 0}
+.clash{overflow:hidden}
+.dlg .acts{margin-top:4px}.dlg .acts .act{margin-top:0}
+.smoke{fill:#fff;opacity:.85;animation:drift 4s ease-in-out infinite alternate}.smoke.big{animation-duration:6s}
+.bob{animation:bob 3.2s ease-in-out infinite alternate}.bob.slow{animation-duration:.5s;animation-name:rumble}
+@keyframes drift{to{transform:translate(9px,-7px);opacity:.55}}
+@keyframes bob{to{transform:translateY(3px)}}
+@keyframes rumble{to{transform:translateY(-1.2px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<main id="app">
+  <header id="top"></header>
+  <button id="hint" data-act="hint"></button>
+  <section id="stage">
+    <canvas id="map" tabindex="0" aria-label="Map of the continent. Arrow keys move between districts."></canvas>
+    <div id="zoom"><button data-act="zoom:1" aria-label="Zoom in">+</button><button data-act="zoom:-1" aria-label="Zoom out">−</button></div>
+    <div id="panel" hidden></div>
+    <div id="sheet" hidden></div>
+    <div id="toast" role="status"></div>
+  </section>
+  <nav id="tabs"></nav>
+</main>
+<div id="title" hidden></div>
+<div id="modal" hidden></div>
+<script>
+(function () {
+"use strict";
+/* ===== data.js ===== */
+// Every number that shapes the game lives here, so balance changes touch one file.
+const W = 12, H = 19;                 // map size in districts, taller than wide for a phone held upright
+const START_YEAR = 1820, LAST_YEAR = 1920;
+const EXPOS = [1840, 1860, 1880, 1900, 1920];
+
+const YIELD = [1, 2, 4, 6];            // loads a year at each district level
+const CART = 2;                       // most a cart brings from a district beside the capital
+const MILL_MAX = 16;
+
+const RAW = ['grain', 'timber', 'wool', 'coal', 'ore', 'oil'];
+const GOODS = ['planks', 'cloth', 'steel', 'wares', 'arms'];
+const ALL = RAW.concat(GOODS);
+const LABEL = { grain: 'Grain', timber: 'Timber', wool: 'Wool', coal: 'Coal', ore: 'Iron ore', oil: 'Oil',
+  planks: 'Planks', cloth: 'Cloth', steel: 'Steel', wares: 'Wares', arms: 'Arms', coin: 'coin' };
+const BASE = { grain: 12, timber: 14, wool: 16, coal: 16, ore: 18, oil: 45,
+  planks: 40, cloth: 46, steel: 54, wares: 125, arms: 105 };
+const LAND = { grain: 'Farmland', timber: 'Forest', wool: 'Pasture', coal: 'Coal hills', ore: 'Mountains', oil: 'Barrens' };
+
+const MILLS = {
+  steel:  { name: 'Foundry',  use: { coal: 1, ore: 1 },     boost: 'blast' },
+  planks: { name: 'Sawmill',  use: { timber: 2 },           boost: 'saws' },
+  cloth:  { name: 'Loom house', use: { wool: 2 },           boost: 'looms' },
+  wares:  { name: 'Workshop', use: { planks: 1, cloth: 1 }, boost: 'lines' },
+  arms:   { name: 'Arsenal',  use: { steel: 1, coal: 1 },   boost: null },
+};
+const MILL_KEYS = Object.keys(MILLS);
+
+const PATENTS = {
+  plough:    { name: 'Iron ploughs',      cost: 20, need: [],                    gain: 'Improved farms grow 1 more grain' },
+  pumps:     { name: 'Shaft pumps',       cost: 22, need: [],                    gain: 'Improved coal and ore districts yield 1 more' },
+  saws:      { name: 'Steam saws',        cost: 24, need: [],                    gain: 'Sawmills make 2 planks a run' },
+  looms:     { name: 'Power looms',       cost: 26, need: [],                    gain: 'Loom houses make 2 cloth a run' },
+  forestry:  { name: 'Planted forests',   cost: 28, need: ['saws'],              gain: 'Improved forests and pastures yield 1 more' },
+  rotation:  { name: 'Crop rotation',     cost: 28, need: ['plough'],            gain: 'Your capital brings in 2 more grain' },
+  rifles:    { name: 'Rifled barrels',    cost: 32, need: [],                    gain: 'All regiments modernise: 60% stronger' },
+  powder:    { name: 'Blasting powder',   cost: 32, need: ['pumps'],             gain: 'Improving a district no longer takes steel' },
+  compound:  { name: 'Compound engines',  cost: 34, need: ['pumps'],             gain: 'Each engine hauls 2 more loads' },
+  blast:     { name: 'Hot blast',         cost: 36, need: ['pumps'],             gain: 'Foundries make 2 steel a run' },
+  wire:      { name: 'Telegraph',         cost: 38, need: ['saws'],              gain: 'Goodwill with free states grows 50% faster' },
+  schools:   { name: 'Public schools',    cost: 40, need: ['looms'],             gain: 'Room for 1 more crew per district; research 25% faster' },
+  banks:     { name: 'Joint-stock banks', cost: 42, need: ['wire'],              gain: 'Taxes bring in 25% more' },
+  screws:    { name: 'Screw steamers',    cost: 44, need: ['compound'],          gain: 'Each ship carries 2 more cargoes' },
+  parts:     { name: 'Standard parts',    cost: 46, need: ['blast'],             gain: 'Expanding a mill costs a third less coin' },
+  signals:   { name: 'Block signals',     cost: 46, need: ['compound', 'wire'],  gain: 'Each engine hauls 1 more load' },
+  concrete:  { name: 'Reinforced concrete', cost: 48, need: ['blast'],           gain: 'Forts are twice as strong' },
+  hospital:  { name: 'Field hospitals',   cost: 48, need: ['rifles', 'schools'], gain: 'You lose a third fewer regiments in battle' },
+  drill:     { name: 'Deep drilling',     cost: 50, need: ['blast'],             gain: 'Barrens start to yield oil' },
+  dynamo:    { name: 'Electric dynamo',   cost: 54, need: ['blast', 'wire'],     gain: 'Every 3 crews do the work of 4' },
+  cold:      { name: 'Refrigerated holds', cost: 54, need: ['screws'],           gain: 'Everything you sell earns 10% more' },
+  lines:     { name: 'Assembly lines',    cost: 58, need: ['parts', 'schools'],  gain: 'Workshops make 2 wares a run' },
+  motors:    { name: 'Motor works',       cost: 62, need: ['rifles', 'drill'],   gain: 'All regiments motorise: 60% stronger again' },
+  wireless:  { name: 'Wireless',          cost: 62, need: ['dynamo'],            gain: 'Goodwill no longer fades with the years' },
+  tractors:  { name: 'Motor tractors',    cost: 66, need: ['motors'],            gain: 'Improved farms grow 1 more grain again' },
+  aerial:    { name: 'Aerial survey',     cost: 70, need: ['motors'],            gain: 'Oil districts yield 2 more' },
+};
+const PATENT_KEYS = Object.keys(PATENTS);
+const FUND = [ { name: 'None', coin: 0, pts: 0 }, { name: 'Modest', coin: 30, pts: 7 },
+  { name: 'Strong', coin: 80, pts: 13 }, { name: 'Lavish', coin: 180, pts: 22 } ];
+
+const ERA_POWER = [1, 1.6, 2.56];
+const UNITS = {
+  foot:  { names: ['Musketeers', 'Riflemen', 'Trench infantry'],  atk: 1.0, def: 1.4, cost: { arms: 1, coin: 30 } },
+  horse: { names: ['Dragoons', 'Carbineers', 'Armoured cars'],    atk: 1.5, def: 1.0, cost: { arms: 1, grain: 1, coin: 45 } },
+  guns:  { names: ['Field guns', 'Breech-loaders', 'Howitzers'],  atk: 1.8, def: 1.6, cost: { arms: 2, coin: 60 } },
+};
+const UNIT_KEYS = Object.keys(UNITS);
+
+// Late in the game coin buys standing: each great work costs more than the last and adds 10 prestige.
+const WORKS = ['Grand terminus', 'Glass hall', 'Harbour light', 'People’s opera', 'Sky bridge', 'Great clock', 'Botanic dome', 'Meridian tower'];
+
+const FREE_NAMES = ['Pellory', 'Quillmark', 'The Marrows', 'Sarnby', 'Isk', 'Cantle'];
+const COLORS = ['#e0402c', '#7d4fc4', '#2673c9', '#e39a16', '#5f7d78', '#8a6f5c', '#4f7f9a', '#94677f', '#6d7a4a', '#7b7b86'];
+const LEVELS = { gentle: { name: 'Gentle', coin: 0.75, war: 0.5 }, fair: { name: 'Fair', coin: 1, war: 1 }, fierce: { name: 'Fierce', coin: 1.35, war: 1.5 } };
+
+/* ===== map.js ===== */
+// A small repeatable random source. The state lives in the save, so a game replays exactly.
+function rnd(box) {
+  box.rng = (box.rng + 0x6D2B79F5) | 0;
+  let t = Math.imul(box.rng ^ (box.rng >>> 15), 1 | box.rng);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const pick = (box, list) => list[Math.floor(rnd(box) * list.length)];
+
+const EVEN = [[1, 0], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]];
+const ODD = [[1, 0], [1, 1], [0, 1], [-1, 0], [0, -1], [1, -1]];
+// Direction order matters: draw.js relies on it to match each neighbour to a hex edge.
+function sides(i) {
+  const x = i % W, y = (i - x) / W;
+  return (y % 2 ? ODD : EVEN).map(([dx, dy]) => {
+    const a = x + dx, b = y + dy;
+    return a < 0 || b < 0 || a >= W || b >= H ? -1 : b * W + a;
+  });
+}
+const NEAR = Array.from({ length: W * H }, (_, i) => sides(i).filter(j => j >= 0));
+const near = i => NEAR[i];
+
+function dist(a, b) {
+  const ax = a % W, ay = (a - ax) / W, bx = b % W, by = (b - bx) / W;
+  const aq = ax - (ay - (ay & 1)) / 2, bq = bx - (by - (by & 1)) / 2;
+  return (Math.abs(aq - bq) + Math.abs(ay - by) + Math.abs(aq + ay - bq - by)) / 2;
+}
+
+const HEAD = ['Ash', 'Bram', 'Cor', 'Dun', 'Eld', 'Fen', 'Gar', 'Hol', 'Iver', 'Kel', 'Lor', 'Mar', 'Nor', 'Oster', 'Pel', 'Quen', 'Rav', 'Sel', 'Tarn', 'Ul', 'Ver', 'Wex', 'Yar', 'Zan'];
+const TAIL = ['burg', 'mere', 'ford', 'holt', 'wick', 'dale', 'stad', 'gate', 'moor', 'haven', 'croft', 'sund', 'beck', 'ness'];
+
+function makeMap(seed) {
+  for (let n = 0; n < 400; n++) {
+    const map = attempt((Math.imul(seed, 9973) + n * 7919) | 0);
+    if (map) return map;
+  }
+  throw new Error('No map found for ' + seed);
+}
+
+function attempt(start) {
+  const box = { rng: start };
+  const bumps = Array.from({ length: 11 }, () => [rnd(box) * W, rnd(box) * H, 1.6 + rnd(box) * 2.6, 0.5 + rnd(box)]);
+  const height = Array.from({ length: W * H }, (_, i) => {
+    const x = i % W, y = (i - x) / W;
+    let h = rnd(box) * 0.35;
+    for (const [bx, by, r, k] of bumps) h += k * Math.exp(-((x - bx) ** 2 + (y - by) ** 2) / (r * r));
+    const edge = Math.min(x, W - 1 - x, y, H - 1 - y);
+    return h - (edge === 0 ? 1.1 : edge === 1 ? 0.15 : 0);
+  });
+  const land = new Set(height.map((h, i) => [h, i]).sort((a, b) => b[0] - a[0]).slice(0, 112).map(p => p[1]));
+
+  // Keep one connected continent; anything cut off sinks.
+  const all = new Set();
+  for (const s of land) {
+    const seen = new Set([s]), todo = [s];
+    while (todo.length) for (const j of near(todo.pop())) if (land.has(j) && !seen.has(j)) { seen.add(j); todo.push(j); }
+    if (seen.size > all.size) { all.clear(); seen.forEach(v => all.add(v)); }
+  }
+  if (all.size < 98) return null;
+
+  const cells = [...all], seeds = [pick(box, cells)];
+  const spread = () => {
+    let best = -1, far = -1;
+    for (const c of cells) {
+      const d = Math.min(...seeds.map(s => dist(s, c))) + rnd(box) * 0.9;
+      if (d > far) { far = d; best = c; }
+    }
+    seeds.push(best);
+  };
+  for (let k = 0; k < 4; k++) spread();
+  seeds.shift();                                // the first point only existed to push the others apart
+  for (let k = 0; k < 6; k++) spread();
+  const own = Array(W * H).fill(-1), count = Array(10).fill(1);
+  seeds.forEach((s, n) => { own[s] = n; });
+  if (new Set(seeds).size < 10) return null;
+  for (let grew = true; grew;) {
+    grew = false;
+    for (let n = 0; n < 10; n++) {
+      if (count[n] >= (n < 4 ? 13 : 7)) continue;
+      let best = -1, score = -1;
+      for (const c of cells) if (own[c] < 0) {
+        const touch = near(c).filter(j => own[j] === n).length;
+        if (touch && touch + rnd(box) * 1.5 > score) { score = touch + rnd(box) * 1.5; best = c; }
+      }
+      if (best >= 0) { own[best] = n; count[n]++; grew = true; }
+    }
+  }
+  for (let left = true; left;) {
+    left = false;
+    for (const c of cells) if (own[c] < 0) {
+      const around = [...new Set(near(c).map(j => own[j]).filter(n => n >= 0))].sort((a, b) => count[a] - count[b]);
+      if (around.length) { own[c] = around[0]; count[around[0]]++; } else left = true;
+    }
+  }
+  if (count.some((n, i) => i < 4 ? n < 11 || n > 16 : n < 3)) return null;
+
+  const caps = [], kind = Array(W * H).fill(null);
+  for (let n = 0; n < 10; n++) {
+    const mine = cells.filter(c => own[c] === n);
+    const inner = c => near(c).filter(j => own[j] === n).length;
+    mine.sort((a, b) => inner(b) - inner(a));
+    const cap = mine[0];
+    caps.push(cap);
+    if (n < 4) {
+      const ring = near(cap).filter(j => own[j] === n);
+      if (ring.length < 5) return null;
+      // Every great nation starts able to feed itself and pour a little steel.
+      const first = ['grain', 'coal', 'ore', 'timber', 'wool', 'grain'];
+      ring.forEach((c, k) => { kind[c] = first[k]; });
+      const rich = pick(box, ['coal', 'ore', 'wool', 'timber']);
+      const deck = ['grain', 'timber', 'wool', 'oil', 'grain', rich, rich];
+      for (const c of mine) if (c !== cap && !kind[c]) kind[c] = deck.length ? deck.splice(Math.floor(rnd(box) * deck.length), 1)[0] : pick(box, ['grain', 'timber', 'wool', 'coal', 'ore']);
+    } else {
+      const main = ['timber', 'wool', 'coal', 'ore', 'grain', 'oil'][n - 4];
+      for (const c of mine) if (c !== cap) kind[c] = rnd(box) < 0.55 ? main : pick(box, ['grain', 'timber', 'wool', 'coal', 'ore']);
+    }
+  }
+  const used = new Set();
+  const tiles = Array.from({ length: W * H }, (_, i) => {
+    if (own[i] < 0) return { i, own: -1 };
+    let name;
+    do name = pick(box, HEAD) + pick(box, TAIL); while (used.has(name));
+    used.add(name);
+    return { i, own: own[i], r: kind[i], lvl: 0, rail: caps.includes(i), fort: 0, name };
+  });
+  return { tiles, caps, rng: box.rng, free: FREE_NAMES };
+}
+
+/* ===== engine.js ===== */
+// The rules. Nothing here knows about the screen, and rivals use exactly the same functions as the player.
+
+const bag = (keys, v = 0) => Object.fromEntries(keys.map(k => [k, v]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const key = (a, b) => a < b ? a + '-' + b : b + '-' + a;
+const atWar = (S, a, b) => !!S.wars[key(a, b)];
+const relation = (S, a, b) => S.rel[key(a, b)] || 0;
+const tilesOf = (S, n) => S.tiles.filter(t => t.own === n.id);
+const greats = S => S.nations.filter(n => n.great && !n.out);
+const frees = S => S.nations.filter(n => !n.great && !n.out);
+const has = (n, p) => n.patents.includes(p);
+const eraOf = n => has(n, 'motors') ? 2 : has(n, 'rifles') ? 1 : 0;
+const regiments = n => UNIT_KEYS.reduce((s, u) => s + n.army[u], 0);
+const say = (S, text, big) => S.report.news.push({ text, big: !!big });
+
+function newGame({ seed, name, level, rivals }) {
+  const map = makeMap(seed);
+  const S = { v: 1, seed, rng: map.rng, level, year: START_YEAR, tiles: map.tiles, nations: [], wars: {}, rel: {}, pacts: {},
+    market: {}, offers: [], over: null, alarm: 0, report: { year: START_YEAR, news: [], battles: [] }, log: [] };
+  for (const g of ALL) S.market[g] = { p: BASE[g], last: BASE[g], pool: RAW.includes(g) ? (g === 'oil' ? 0 : 5) : 2 };
+  const names = [name, ...rivals.map(r => r.name)];
+  for (let id = 0; id < 4; id++) S.nations.push({
+    id, great: true, name: names[id], color: COLORS[id], cap: map.caps[id], temper: id ? id - 1 : -1,
+    coin: 500, stock: { ...bag(ALL), grain: 8, timber: 6, wool: 4, coal: 4, ore: 4, planks: 10, cloth: 4, steel: 10, arms: 2 },
+    crews: 7, engines: 3, ships: 2, mills: { steel: 2, planks: 2, cloth: 1, wares: 1, arms: 1 },
+    target: { steel: 2, planks: 2, cloth: 1, wares: 1, arms: 0 }, haul: bag(RAW, 1), trade: bag(ALL), favour: null,
+    army: { foot: 2, horse: 1, guns: 0 }, spent: bag(UNIT_KEYS), patents: [], goal: null, pts: 0, fund: 1,
+    gifted: {}, sold: 0, works: 0, medals: 0, hungry: false, out: false });
+  // Each great nation opens with working mines on its own short railway.
+  for (let id = 0; id < 4; id++) for (const r of ['coal', 'ore']) { const j = near(map.caps[id]).find(k => S.tiles[k].own === id && S.tiles[k].r === r); if (j !== undefined) { S.tiles[j].rail = true; S.tiles[j].lvl = 1; } }
+  map.free.forEach((nm, k) => S.nations.push({ id: 4 + k, great: false, name: nm, color: COLORS[4 + k], cap: map.caps[4 + k],
+    garrison: 6, stand: [12, 12, 12, 12], accord: null, since: 0, craves: ['cloth', 'wares', 'arms', 'planks', 'steel', 'wares'][k], out: false }));
+  return S;
+}
+
+// ---- supply and rail ----
+function network(S, n) {
+  const seen = new Set([n.cap]), todo = [n.cap];
+  while (todo.length) for (const j of near(todo.pop())) {
+    const t = S.tiles[j];
+    if (t.own === n.id && t.rail && !seen.has(j)) { seen.add(j); todo.push(j); }
+  }
+  return seen;
+}
+function yieldOf(n, t) {
+  if (!t.r || (t.r === 'oil' && !(n.great && has(n, 'drill')))) return 0;
+  if (!n.great || !t.lvl) return YIELD[t.lvl];
+  const extra = { grain: has(n, 'plough') + has(n, 'tractors'), coal: +has(n, 'pumps'), ore: +has(n, 'pumps'), timber: +has(n, 'forestry'), wool: +has(n, 'forestry'), oil: has(n, 'aerial') * 2 };
+  return YIELD[t.lvl] + extra[t.r];
+}
+// How a district's goods reach the capital: by rail in full, by cart (next to the capital, 2 loads at most), or not at all.
+function delivery(S, n, t, net = network(S, n)) {
+  if (t.i === n.cap) return 'capital';
+  return net.has(t.i) ? 'rail' : near(n.cap).includes(t.i) ? 'cart' : 'none';
+}
+function supply(S, n) {
+  const out = bag(RAW), net = network(S, n);
+  out.grain = has(n, 'rotation') ? 5 : 3; out.timber = 1;                       // the capital's own hinterland
+  for (const t of S.tiles) if (t.own === n.id) {
+    const how = delivery(S, n, t, net), y = yieldOf(n, t);
+    if (y && how === 'rail') out[t.r] += y; else if (y && how === 'cart') out[t.r] += Math.min(CART, y);
+  }
+  return out;
+}
+const haulCap = n => n.engines * (5 + has(n, 'compound') * 2 + has(n, 'signals'));
+function hauled(S, n) {
+  const have = supply(S, n), out = bag(RAW);
+  let room = haulCap(n);
+  for (const rank of [2, 1, 0]) for (let moved = true; moved && room > 0;) {
+    moved = false;
+    for (const r of RAW) if (n.haul[r] === rank && out[r] < have[r] && room > 0) { out[r]++; room--; moved = true; }
+  }
+  return out;
+}
+const holds = n => n.ships * (has(n, 'screws') ? 5 : 3);
+const housing = (S, n) => 4 + tilesOf(S, n).length * (has(n, 'schools') ? 2 : 1);
+const taxes = (S, n) => Math.round((20 + 4 * n.crews + 2 * tilesOf(S, n).length) * (has(n, 'banks') ? 1.25 : 1));
+const upkeep = n => regiments(n) * (4 + 4 * eraOf(n)) + (n.ships + n.engines) * 3 + MILL_KEYS.reduce((s, g) => s + n.mills[g], 0) * 3;
+const appetite = n => Math.ceil((n.crews + regiments(n)) / 2);
+
+// ---- mills ----
+// Runs the crews can man this year: hunger halves them, the dynamo adds a third.
+const hands = n => Math.floor((n.hungry ? n.crews / 2 : n.crews) * (has(n, 'dynamo') ? 4 / 3 : 1));
+// Mills are served in order. For each: what it found in store (had) and, if its order was not met, what stopped it (held).
+function runMills(n) {
+  const left = { ...n.stock }, used = bag(ALL), made = bag(GOODS), runs = bag(MILL_KEYS), had = {}, held = {};
+  let crews = hands(n);
+  for (const g of MILL_KEYS) {
+    const m = MILLS[g], ask = Math.min(n.target[g], n.mills[g]), needs = Object.keys(m.use), can = i => Math.floor(left[i] / m.use[i]);
+    const k = Math.max(0, Math.min(ask, crews, ...needs.map(can)));
+    had[g] = Object.fromEntries(needs.map(i => [i, left[i]]));
+    held[g] = k < ask ? { crew: crews <= k, goods: needs.filter(i => can(i) <= k) } : null;
+    for (const i of needs) { left[i] -= k * m.use[i]; used[i] += k * m.use[i]; }
+    crews -= k; runs[g] = k; made[g] = k * (m.boost && has(n, m.boost) ? 2 : 1);
+  }
+  return { used, made, runs, had, held, idle: crews };
+}
+
+// ---- spending ----
+const COST = {
+  rail: () => ({ steel: 1, planks: 1, coin: 20 }),
+  improve: (t, n) => ({ planks: 1 + t.lvl, ...(t.lvl && !has(n, 'powder') ? { steel: t.lvl } : {}), coin: 30 * (t.lvl + 1) }),
+  fort: t => ({ steel: 2 + t.fort, planks: 1, coin: 60 }),
+  mill: (n, g) => ({ planks: 1 + Math.ceil(n.mills[g] / 2), steel: 1 + Math.floor(n.mills[g] / 2), coin: Math.round((40 + 25 * n.mills[g]) * (has(n, 'parts') ? 2 / 3 : 1)) }),
+  engine: n => ({ steel: 2 + Math.floor(n.engines / 6), coin: 50 }),
+  ship: () => ({ planks: 2, cloth: 1, steel: 1, coin: 60 }),
+  crew: () => ({ cloth: 1, coin: 40 }),
+  work: n => ({ planks: 3, steel: 3, wares: 2, coin: 500 + 350 * n.works }),
+  unit: (n, u) => ({ ...UNITS[u].cost, ...(eraOf(n) === 2 && u !== 'foot' ? { oil: 1 } : {}) }),
+};
+const short = (n, cost) => Object.keys(cost).filter(k => (k === 'coin' ? n.coin : n.stock[k]) < cost[k]);
+function pay(n, cost) {
+  if (short(n, cost).length) return false;
+  for (const k in cost) if (k === 'coin') n.coin -= cost[k]; else n.stock[k] -= cost[k];
+  return true;
+}
+function railOpen(S, n, t) {
+  if (t.own !== n.id || t.rail) return false;
+  const net = network(S, n);
+  return near(t.i).some(j => net.has(j));
+}
+// Every purchase goes through here. Returns true when it happened.
+function build(S, n, what, arg) {
+  const t = S.tiles[arg];
+  switch (what) {
+    case 'rail': if (!railOpen(S, n, t) || !pay(n, COST.rail())) return false; t.rail = true; return true;
+    case 'improve': if (t.own !== n.id || !t.r || t.lvl >= 3 || (t.r === 'oil' && !has(n, 'drill')) || !pay(n, COST.improve(t, n))) return false; t.lvl++; return true;
+    case 'fort': if (t.own !== n.id || t.fort >= 2 || !pay(n, COST.fort(t))) return false; t.fort++; return true;
+    case 'mill': if (n.mills[arg] >= MILL_MAX || !pay(n, COST.mill(n, arg))) return false; n.mills[arg]++; n.target[arg]++; return true;
+    case 'engine': if (!pay(n, COST.engine(n))) return false; n.engines++; return true;
+    case 'ship': if (!pay(n, COST.ship())) return false; n.ships++; return true;
+    case 'crew': if (n.crews >= housing(S, n) || !pay(n, COST.crew())) return false; n.crews++; return true;
+    case 'work': if (n.works >= WORKS.length || !pay(n, COST.work(n))) return false; n.works++; say(S, `${n.name} opens its ${WORKS[n.works - 1].toLowerCase()}.`, false); return true;
+    case 'unit': if (!pay(n, COST.unit(n, arg))) return false; n.army[arg]++; n.spent[arg]++; return true;   // new regiments drill for a year
+  }
+  return false;
+}
+const openPatents = n => PATENT_KEYS.filter(p => !has(n, p) && PATENTS[p].need.every(q => has(n, q)));
+
+// ---- diplomacy ----
+function warm(S, n, f, by) {
+  const gain = by > 0 ? by * (has(n, 'wire') ? 1.5 : 1) * (f.accord !== null && f.accord !== n.id ? 0.6 : 1) : by;
+  f.stand[n.id] = clamp(f.stand[n.id] + (gain > 0 ? gain * (1 - f.stand[n.id] / 130) : gain), 0, 100);   // the last steps are the slowest
+}
+function gift(S, n, other) {
+  if (n.gifted[other.id] === S.year || atWar(S, n.id, other.id) || !pay(n, { coin: 100 })) return false;
+  n.gifted[other.id] = S.year;
+  if (other.great) { S.rel[key(n.id, other.id)] = clamp(relation(S, n.id, other.id) + 9, -100, 100); other.coin += 100; }
+  else warm(S, n, other, 8);
+  return true;
+}
+function accordBlock(S, n, f) {
+  if (f.accord === n.id) return 'Already yours';
+  if (atWar(S, n.id, f.id)) return 'You are at war';
+  if (f.stand[n.id] < 60) return 'Needs goodwill of 60';
+  if (f.accord !== null && f.stand[n.id] < f.stand[f.accord] + 10) return 'Needs 10 more goodwill than ' + S.nations[f.accord].name;
+  return n.coin < 150 ? 'Needs 150 coin' : '';
+}
+function accord(S, n, f) {
+  if (accordBlock(S, n, f)) return false;
+  n.coin -= 150; f.accord = n.id; f.since = S.year;
+  say(S, `${f.name} signs an accord with ${n.name}.`, n.id === 0);
+  return true;
+}
+function uniteBlock(S, n, f) {
+  if (f.accord !== n.id) return 'Needs an accord first';
+  if (S.year - f.since < 25) return `Accord must stand until ${f.since + 25}`;
+  if (f.stand[n.id] < 90) return 'Needs goodwill of 90';
+  return n.coin < 600 ? "Needs 600 coin" : '';
+}
+function unite(S, n, f) {
+  if (uniteBlock(S, n, f)) return false;
+  n.coin -= 600;
+  for (const o of frees(S)) if (o !== f) warm(S, n, o, -15);           // the others wonder who is next
+  for (const t of S.tiles) if (t.own === f.id) t.own = n.id;
+  f.out = true; dropWars(S, f.id);
+  say(S, `${f.name} votes to join ${n.name}.`, true);
+  return true;
+}
+function pactBlock(S, a, b) {
+  if (S.pacts[key(a.id, b.id)]) return 'Pact in force';
+  if (atWar(S, a.id, b.id)) return 'You are at war';
+  return relation(S, a.id, b.id) < 25 ? 'Needs relations of 25' : '';
+}
+function pact(S, a, b) { if (pactBlock(S, a, b)) return false; S.pacts[key(a.id, b.id)] = true; say(S, `${a.name} and ${b.name} sign a peace pact.`, a.id === 0 || b.id === 0); return true; }
+function declare(S, a, b) {
+  const k = key(a.id, b.id);
+  if (S.wars[k]) return false;
+  const broke = S.pacts[k];
+  delete S.pacts[k];
+  S.wars[k] = { from: S.year, by: a.id };
+  S.rel[k] = -60;
+  for (const f of frees(S)) if (f !== b) warm(S, a, f, b.great ? (broke ? -12 : -4) : -10);
+  for (const g of greats(S)) if (g !== a && g !== b) S.rel[key(a.id, g.id)] = clamp(relation(S, a.id, g.id) - (broke ? 25 : 8), -100, 100);
+  if (!b.great && b.accord !== null && b.accord !== a.id) S.rel[key(a.id, b.accord)] = clamp(relation(S, a.id, b.accord) - 35, -100, 100);
+  if (!b.great) { b.stand[a.id] = 0; if (b.accord === a.id) b.accord = null; }
+  say(S, `${a.name} declares war on ${b.name}.`, a.id === 0 || b.id === 0);
+  return true;
+}
+function makePeace(S, a, b) { const k = key(a.id, b.id); if (!S.wars[k]) return false; delete S.wars[k]; S.rel[k] = -20; say(S, `${a.name} and ${b.name} make peace.`, a.id === 0 || b.id === 0); return true; }
+function dropWars(S, id) { for (const box of [S.wars, S.pacts]) for (const k in box) if (k.split('-').includes(String(id))) delete box[k]; }
+
+// ---- war ----
+function power(n, force, mode) {
+  const s = UNIT_KEYS.reduce((sum, u) => sum + (force[u] || 0) * UNITS[u][mode], 0) * ERA_POWER[eraOf(n)];
+  return UNIT_KEYS.every(u => force[u] > 0) ? s * 1.2 : s;       // foot, horse and guns together fight better
+}
+const might = n => n.great ? power(n, n.army, 'atk') : n.garrison;
+const ready = n => Object.fromEntries(UNIT_KEYS.map(u => [u, n.army[u] - n.spent[u]]));
+const coastal = i => t => near(t).length < 6 || near(t).some(j => i.tiles[j].own < 0);
+function reach(S, n, t) {
+  if (near(t.i).some(j => S.tiles[j].own === n.id)) return { by: 'land', max: 99 };
+  const coast = coastal(S);
+  if (n.ships && coast(t.i) && S.tiles.some(x => x.own === n.id && coast(x.i))) return { by: 'sea', max: n.ships };
+  return null;
+}
+// A nation holding an accord sends part of its army to defend the free state.
+const shield = (S, f) => f.accord === null ? 0 : power(S.nations[f.accord], S.nations[f.accord].army, 'def') * 0.4;
+function defence(S, t, guns = 0) {
+  const d = S.nations[t.own];
+  let base;
+  if (d.great) {
+    const share = t.i === d.cap ? 1 : 0.6, home = ready(d);
+    base = 2 + power(d, Object.fromEntries(UNIT_KEYS.map(u => [u, home[u] * share])), 'def');
+  } else base = d.garrison * (t.i === d.cap ? 1.5 : 0.9) + shield(S, d);
+  const wall = t.fort * (d.great && has(d, 'concrete') ? 0.8 : 0.4) / (1 + guns * 0.15);
+  return base * (1 + wall) * (t.r === 'ore' ? 1.25 : t.r === 'timber' ? 1.1 : 1);
+}
+function odds(S, n, t, force) {
+  const a = power(n, force, 'atk') ** 1.8, d = defence(S, t, force.guns) ** 1.8;
+  return a ? a / (a + d) : 0;
+}
+function lose(S, n, from, count) {
+  let gone = 0;
+  for (; count > 0; count--) {
+    const alive = UNIT_KEYS.filter(u => from[u] > 0 && n.army[u] > 0);
+    if (!alive.length) break;
+    const u = pick(S, alive);
+    from[u]--; n.army[u]--; gone++;
+    n.spent[u] = Math.min(n.spent[u], n.army[u]);
+  }
+  return gone;
+}
+function attack(S, n, t, force) {
+  const d = S.nations[t.own], way = reach(S, n, t), free = ready(n);
+  const size = UNIT_KEYS.reduce((s, u) => s + force[u], 0);
+  if (!d || d === n || !way || !atWar(S, n.id, d.id) || !size || size > way.max || UNIT_KEYS.some(u => force[u] < 0 || force[u] > free[u])) return null;
+  const p = odds(S, n, t, force), win = rnd(S) < p, name = t.name, wasCap = t.i === d.cap;
+  const held = Math.max(1, Math.round(d.great ? regiments(d) : d.garrison));
+  for (const u of UNIT_KEYS) n.spent[u] += force[u];
+  const lostA = lose(S, n, { ...force }, Math.round(size * (has(n, 'hospital') ? 0.67 : 1) * (win ? 0.05 + 0.4 * (1 - p) : 0.35 + 0.25 * rnd(S))));
+  let lostD;
+  if (d.great) lostD = lose(S, d, { ...ready(d) }, Math.round(regiments(d) * (has(d, 'hospital') ? 0.67 : 1) * (win ? 0.35 : 0.15 * p)));
+  else { const was = d.garrison; d.garrison = Math.max(1, d.garrison * (win ? 0.75 : 0.9)); lostD = Math.round(was - d.garrison); }
+  const b = { by: n.id, on: d.id, tile: t.i, name, win, p, lostA, lostD, way: way.by, end: '', force: { ...force }, held, eraA: eraOf(n), eraD: d.great ? eraOf(d) : S.year < 1855 ? 0 : S.year < 1895 ? 1 : 2 };
+  if (win) b.end = take(S, n, d, t, wasCap);
+  S.report.battles.push(b);
+  return b;
+}
+function take(S, n, d, t, wasCap) {
+  t.own = n.id; t.lvl = Math.max(0, t.lvl - 1); t.fort = 0;
+  const rest = tilesOf(S, d);
+  if (rest.length === 0 || (!d.great && wasCap) || (d.great && rest.length < 3)) {
+    for (const x of rest) x.own = n.id;
+    d.out = true; dropWars(S, d.id);
+    for (const f of frees(S)) if (f.accord === d.id) f.accord = null;
+    S.offers = S.offers.filter(o => o.from !== d.id);
+    say(S, `${d.name} surrenders to ${n.name}.`, true);
+    if (!d.great && frees(S).length) { S.alarm++; for (const f of frees(S)) f.garrison *= 1.3; say(S, "The remaining free states take fright and arm themselves.", n.id === 0); }
+    if (d.id === 0) S.over = { win: false, why: `${n.name} has taken your last strongholds.` };
+    return 'surrender';
+  }
+  if (wasCap) {
+    const loot = Math.floor(d.coin * 0.4);
+    if (loot > 0) { d.coin -= loot; n.coin += loot; }
+    for (const g of ALL) d.stock[g] = Math.floor(d.stock[g] / 2);
+    rest.sort((a, b) => near(b.i).filter(j => S.tiles[j].own === d.id).length - near(a.i).filter(j => S.tiles[j].own === d.id).length);
+    d.cap = rest[0].i; rest[0].rail = true;
+    say(S, `${d.name} loses its capital and moves the government to ${rest[0].name}.`, true);
+    return 'capital';
+  }
+  return 'district';
+}
+
+// ---- standing in the world ----
+function prestige(S, n) {
+  const p = {
+    industry: MILL_KEYS.reduce((s, g) => s + n.mills[g], 0) * 2,
+    commerce: Math.round(n.sold / 60),
+    invention: n.patents.length * 3,
+    influence: tilesOf(S, n).length * 2 + frees(S).filter(f => f.accord === n.id).length * 8,
+    might: Math.round(might(n) / 3),
+    works: n.works * 10,
+    medals: n.medals * 12,
+  };
+  p.total = Object.values(p).reduce((a, b) => a + b, 0);
+  return p;
+}
+
+// ---- the year ----
+function tradeRound(S) {
+  const M = S.market, all = greats(S), res = {};
+  for (const n of all) {
+    res[n.id] = { sold: bag(ALL), bought: bag(ALL), earned: 0, paid: 0 };
+    let room = holds(n);
+    for (const g of ALL) {                              // never trust an order that no longer fits
+      let q = Math.trunc(n.trade[g]) || 0;
+      if (q < 0) q = -Math.min(-q, n.stock[g]);
+      q = Math.sign(q) * Math.min(Math.abs(q), room);
+      room -= Math.abs(q); n.live = n.live || {}; n.live[g] = q;
+    }
+  }
+  const grow = (S.year - START_YEAR) / 25;
+  const rank = all.slice().sort((a, b) => frees(S).reduce((s, f) => s + f.stand[b.id] - f.stand[a.id], 0));
+  for (const f of frees(S)) for (const t of tilesOf(S, f)) if (t.r && (t.r !== 'oil' || S.year >= 1870)) M[t.r].pool += 0.5;
+  for (const g of ALL) {
+    const m = M[g], wantBuy = all.reduce((s, n) => s + Math.max(0, n.live[g]), 0), wantSell = all.reduce((s, n) => s + Math.max(0, -n.live[g]), 0);
+    let room = Math.round((RAW.includes(g) ? 3 : g === 'wares' ? 6 : 4) + grow) + wantBuy;
+    for (let go = true; go && room > 0;) { go = false; for (const n of rank) if (res[n.id].sold[g] < -n.live[g] && room > 0) { res[n.id].sold[g]++; room--; go = true; } }
+    let sold = 0;
+    for (const n of all) {
+      const q = res[n.id].sold[g], pay1 = Math.round(q * m.p * (has(n, 'cold') ? 1.1 : 1));
+      sold += q; n.stock[g] -= q; n.coin += pay1; res[n.id].earned += pay1;
+      const f = S.nations[n.favour];
+      if (q && f && !f.great && !f.out && !atWar(S, n.id, f.id)) warm(S, n, f, q * (f.craves === g ? 1.3 : 0.6));
+    }
+    let pool = Math.floor(m.pool) + sold;
+    for (let go = true; go && pool > 0;) { go = false; for (const n of rank) if (res[n.id].bought[g] < n.live[g] && pool > 0 && n.coin >= m.p) { n.coin -= Math.round(m.p); res[n.id].paid += Math.round(m.p); res[n.id].bought[g]++; n.stock[g]++; pool--; go = true; } }
+    m.pool = clamp(pool * 0.75, 0, 14);
+    m.last = m.p;
+    m.p = clamp(m.p * (1 + 0.05 * clamp((wantBuy - wantSell) / 4, -1, 1)) + (BASE[g] - m.p) * 0.1, BASE[g] * 0.5, BASE[g] * 2);
+  }
+  for (const n of all) { n.sold = n.sold * 0.85 + res[n.id].earned; delete n.live; }
+  return res;
+}
+
+function luck(S, n) {
+  if (rnd(S) > 0.16) return;
+  const mine = tilesOf(S, n), t = pick(S, mine);
+  const roll = Math.floor(rnd(S) * 5);
+  if (roll === 0) { n.stock.grain += 5; say(S, 'A golden harvest fills the granaries: 5 extra grain.', true); }
+  else if (roll === 1) { n.coin += 120; say(S, `Surveyors at ${t.name} strike silver: 120 coin.`, true); }
+  else if (roll === 2) { n.pts += 8; say(S, 'A tinkerer’s letter gives the laboratory a head start: 8 research.', true); }
+  else if (roll === 3 && n.stock.coal > 2) { n.stock.coal -= 2; say(S, 'A hard winter burns 2 extra coal.', true); }
+  else if (roll === 4) { const f = pick(S, frees(S).concat([null])); if (f) { warm(S, n, f, 6); say(S, `Your engineers clear a flood in ${f.name}: goodwill rises.`, true); } }
+}
+
+function endYear(S, plan) {
+  if (S.over) return S;
+  S.report = { year: S.year, news: S.report.news.filter(x => x.keep), battles: [], made: {}, got: {}, trade: null, coin: S.nations[0].coin };
+  S.offers = [];
+  for (const n of greats(S)) if (n.id !== 0 && !n.out && !S.over) plan(S, n);
+  const outs = {};
+  for (const n of greats(S)) {
+    const r = runMills(n);
+    for (const g of ALL) n.stock[g] += (r.made[g] || 0) - r.used[g];
+    outs[n.id] = r;
+  }
+  const deals = tradeRound(S);
+  for (const n of greats(S)) {
+    const got = hauled(S, n);
+    for (const f of frees(S)) if (f.accord === n.id) { const t = tilesOf(S, f).find(x => x.r && (x.r !== 'oil' || has(n, 'drill'))); if (t) got[t.r] += 2; }
+    for (const r of RAW) n.stock[r] += got[r];
+    const eat = appetite(n);
+    n.hungry = n.stock.grain < eat;
+    if (n.hungry) { n.stock.grain = 0; if (n.crews > 4) n.crews--; if (n.id === 0) say(S, 'Bread runs short. A crew leaves and half the mills will stand idle next year.', true); }
+    else n.stock.grain -= eat;
+    const boost = n.id === 0 ? 1 : LEVELS[S.level].coin;
+    n.coin += Math.round(taxes(S, n) * boost) - upkeep(n);
+    if (n.coin < 0) { n.coin = 0; if (regiments(n) > 1) { lose(S, n, { ...n.army }, 1); if (n.id === 0) say(S, 'The treasury is empty and an unpaid regiment goes home.', true); } }
+    if (n.goal && n.fund) {
+      const f = FUND[n.fund];
+      if (n.coin >= f.coin) { n.coin -= f.coin; n.pts += f.pts * (has(n, 'schools') ? 1.25 : 1); }
+    }
+    if (n.goal && n.pts >= PATENTS[n.goal].cost) {
+      n.pts -= PATENTS[n.goal].cost; n.patents.push(n.goal);
+      say(S, `${n.name} patents ${PATENTS[n.goal].name.toLowerCase()}.`, n.id === 0);
+      n.goal = null;
+    }
+    if (n.id === 0) { S.report.got = got; S.report.made = outs[0].made; S.report.trade = deals[0]; luck(S, n); }
+    n.spent = bag(UNIT_KEYS);
+  }
+  for (const f of frees(S)) {
+    const age = S.year - START_YEAR;
+    f.garrison = Math.min(f.garrison + 0.25 + age * 0.008, (6 + age * 0.34 + age * age * 0.0035) * (1 + 0.3 * S.alarm));   // free states modernise too
+    f.stand = f.stand.map((v, i) => Math.max(0, v - (has(S.nations[i], 'wireless') ? 0 : f.accord === i ? 0.2 : 0.4)));
+    if (f.accord !== null && (S.nations[f.accord].out || f.stand[f.accord] < 40)) { say(S, `${f.name} lets its accord with ${S.nations[f.accord].name} lapse.`, f.accord === 0); f.accord = null; }
+  }
+  for (const k in S.rel) if (!S.wars[k]) S.rel[k] += S.rel[k] > 0 ? -0.5 : S.rel[k] < 0 ? 1 : 0;
+  S.year++;
+  if (EXPOS.includes(S.year)) expo(S);
+  const lands = S.tiles.filter(t => t.own >= 0).length;
+  for (const n of greats(S)) if (!S.over && tilesOf(S, n).length >= lands * 0.6) S.over = { win: n.id === 0, why: `${n.name} holds three fifths of the continent.` };
+  if (!S.over && S.year >= LAST_YEAR) {
+    const top = greats(S).sort((a, b) => prestige(S, b).total - prestige(S, a).total)[0];
+    S.over = { win: top.id === 0, why: `${top.name} closes the century with the most prestige.` };
+  }
+  S.report.coin = S.nations[0].coin - S.report.coin;
+  S.log = [...S.log, ...S.report.news.map(x => ({ y: S.report.year, t: x.text }))].slice(-60);
+  return S;
+}
+function expo(S) {
+  const who = greats(S), medals = [];
+  for (const [field, title] of [['industry', 'Industry'], ['commerce', 'Commerce'], ['invention', 'Invention'], ['influence', 'Influence']]) {
+    const best = who.slice().sort((a, b) => prestige(S, b)[field] - prestige(S, a)[field])[0];
+    medals.push([title, best]);
+  }
+  medals.forEach(([, n]) => { n.medals++; });
+  S.report.expo = medals.map(([title, n]) => ({ title, id: n.id }));
+  say(S, `Grand Exposition of ${S.year}: ` + medals.map(([t, n]) => `${t}, ${n.name}`).join('; ') + '.', true);
+}
+const amount = (v, k) => `${v} ${v === 1 && k === 'planks' ? 'plank' : LABEL[k].toLowerCase()}`;
+const costText = c => Object.entries(c).map(([k, v]) => amount(v, k)).join(', ');
+
+/* ===== rivals.js ===== */
+// The three rival nations. Each trait runs from 0 (never) to 10 (constantly):
+//   trade    how hard it chases market sales and ships
+//   charm    how much it courts the free states with gifts and accords
+//   war      how big an army it keeps, and how readily it uses it
+//   science  how much it spends on patents
+const RIVALS = [
+  { name: 'Corvenne', motto: 'Every harbour is a handshake.', trade: 8, charm: 7, war: 3, science: 5 },
+  { name: 'Estmarch', motto: 'What we can reach, we can hold.', trade: 4, charm: 2, war: 8, science: 4 },
+  { name: 'Torvaine', motto: 'One for all, and all for Torvaine.', trade: 7, charm: 2, war: 4, science: 8 },
+];
+const EVEN_HAND = { trade: 5, charm: 5, war: 4, science: 5 };
+const temperOf = n => RIVALS[n.temper] || EVEN_HAND;
+
+function wants(S, n) {
+  const m = n.mills;
+  return { grain: appetite(n) + 2, timber: m.planks * 2, wool: m.cloth * 2, coal: m.steel + m.arms, ore: m.steel, oil: has(n, 'motors') ? 2 : 0.5 };
+}
+const KEEP = { planks: 5, cloth: 3, steel: 6, wares: 2, arms: 3 };
+
+// Fills in sensible market orders. The player's "Suggest" button calls this too.
+function suggestTrade(S, n) {
+  const need = wants(S, n), got = supply(S, n), orders = Object.fromEntries(ALL.map(g => [g, 0])), offers = [];
+  let room = holds(n), purse = n.coin * 0.4;
+  for (const g of ALL) {
+    const raw = RAW.includes(g), m = S.market[g];
+    const keep = raw ? Math.ceil(need[g] * (g === 'grain' ? 1.6 : 1.2)) : KEEP[g];
+    const spare = n.stock[g] - keep;
+    for (let k = 0; k < spare && k < 8; k++) offers.push({ g, way: -1, worth: m.p - k * m.p * 0.02 });
+    const lack = raw ? need[g] - got[g] - Math.max(0, n.stock[g] - need[g] * 0.5) : (g === 'steel' || g === 'planks') ? 2 - n.stock[g] : 0;
+    for (let k = 0; k < lack && k < 4; k++) offers.push({ g, way: 1, worth: (g === 'grain' && n.stock.grain < need.grain ? 400 : 55) - k * 4 });
+  }
+  offers.sort((a, b) => b.worth - a.worth);
+  for (const o of offers) {
+    if (room <= 0) break;
+    if (o.way > 0) { if (purse < S.market[o.g].p || S.market[o.g].pool < 1) continue; purse -= S.market[o.g].p; }
+    orders[o.g] += o.way; room--;
+  }
+  return orders;
+}
+
+function economy(S, n, T) {
+  const late = (S.year - START_YEAR) / 100;
+  if (!n.goal) {
+    const open = openPatents(n).sort((a, b) => PATENTS[a].cost - PATENTS[b].cost);
+    n.goal = open[rnd(S) < 0.7 ? 0 : Math.min(1, open.length - 1)] || null;
+  }
+  const spend = T.science / 5;
+  n.fund = n.coin > 900 / spend ? 3 : n.coin > 330 / spend ? 2 : n.coin > 90 / spend ? 1 : 0;
+  for (const g of MILL_KEYS) n.target[g] = n.mills[g];
+  if (n.stock.arms > 4 + T.war / 3) n.target.arms = 0;
+  for (const r of RAW) n.haul[r] = r === 'grain' ? 2 : 1;
+
+  for (let go = 0; go < 7; go++) {
+    const got = supply(S, n), need = wants(S, n), total = RAW.reduce((s, r) => s + got[r], 0);
+    const gap = r => need[r] / (got[r] + 1);
+    const net = network(S, n), mine = tilesOf(S, n), ideas = [];
+    const idea = (score, what, arg, cost) => { if (!short(n, cost).length) ideas.push({ score, what, arg }); };
+    if (total > haulCap(n)) idea(3.2 + (total - haulCap(n)) * 0.4, 'engine', null, COST.engine(n));
+    for (const t of mine) {
+      if (railOpen(S, n, t)) {
+        const y = t.r === 'oil' && !has(n, 'drill') ? 0 : yieldOf(n, t);
+        const onward = near(t.i).filter(j => S.tiles[j].own === n.id && !S.tiles[j].rail && !near(n.cap).includes(j)).length;
+        idea(gap(t.r || 'grain') * y * (delivery(S, n, t, net) === 'cart' ? (t.lvl > 1 ? 1.2 : 0.15) : 1.1) + onward * 0.25, 'rail', t.i, COST.rail());
+      }
+      if (t.r && t.lvl < 3 && delivery(S, n, t, net) !== 'none' && !(t.r === 'oil' && !has(n, 'drill')))
+        idea(gap(t.r) * (net.has(t.i) ? 1.25 : t.lvl ? 0.1 : 1.1) - t.lvl * 0.15, 'improve', t.i, COST.improve(t, n));
+    }
+    const jobs = MILL_KEYS.reduce((s, g) => s + n.mills[g], 0);
+    if (n.crews < jobs + 1 && n.crews < housing(S, n) && got.grain + n.stock.grain * 0.3 > appetite(n)) idea(2.4, 'crew', null, COST.crew());
+    if (jobs < n.crews + 2) for (const g of MILL_KEYS) {
+      const fed = Math.min(...Object.keys(MILLS[g].use).map(i => (RAW.includes(i) ? got[i] : n.stock[i] / 2) / (MILLS[g].use[i] * (n.mills[g] + 1))));
+      if (fed >= 0.9) idea(1.2 + (g === 'wares' ? 0.7 : g === 'arms' ? T.war / 12 : 0.3) - n.mills[g] * 0.06, 'mill', g, COST.mill(n, g));
+    }
+    if (n.coin > 900 + n.works * 350) idea(1.3, 'work', null, COST.work(n));
+    if (n.ships < 2 + late * 9 + T.trade * 0.25) idea(1.1 + T.trade * 0.09, 'ship', null, COST.ship());
+    if (T.war > 6 && late > 0.3) for (const t of mine) if (t.i === n.cap && t.fort < 2) idea(0.9, 'fort', t.i, COST.fort(t));
+    ideas.sort((a, b) => b.score - a.score);
+    if (!ideas.length || ideas[0].score < 0.7) break;
+    build(S, n, ideas[0].what, ideas[0].arg);
+  }
+  const wish = 3 + late * 16 * (0.5 + T.war / 10) + (Object.keys(S.wars).some(k => k.split('-').includes(String(n.id))) ? 3 : 0);
+  for (let k = 0; k < 3 && regiments(n) < wish && n.coin > 140; k++) {
+    const u = UNIT_KEYS.slice().sort((a, b) => n.army[a] - n.army[b])[0];
+    if (!build(S, n, 'unit', u) && !build(S, n, 'unit', 'foot')) break;
+  }
+}
+
+function courtship(S, n, T) {
+  const list = frees(S).filter(f => !atWar(S, n.id, f.id));
+  if (!list.length) { n.favour = null; return; }
+  const best = list.slice().sort((a, b) => score(b) - score(a))[0];
+  function score(f) { return f.stand[n.id] - (f.accord !== null && f.accord !== n.id ? 45 : 0) + (f.accord === n.id ? 15 : 0); }
+  n.favour = best.id;
+  if (n.coin > 330 - T.charm * 18 && rnd(S) < 0.1 + T.charm * 0.08) gift(S, n, best);
+  for (const f of list) { if (n.coin > 260 && !accordBlock(S, n, f)) accord(S, n, f); unite(S, n, f); }
+  for (const g of greats(S)) if (g !== n && g.id !== 0 && T.war < 7 && !pactBlock(S, n, g) && rnd(S) < 0.2) pact(S, n, g);
+}
+
+function bestAssault(S, n, foe) {
+  const free = ready(n), spare = {};
+  for (const u of UNIT_KEYS) spare[u] = Math.floor(free[u] * 0.8);
+  let best = null;
+  for (const t of S.tiles) if (t.own === foe.id) {
+    const way = reach(S, n, t);
+    if (!way) continue;
+    const force = { ...spare };
+    for (let extra = UNIT_KEYS.reduce((s, u) => s + force[u], 0) - way.max; extra > 0; extra--) force[force.foot ? 'foot' : force.horse ? 'horse' : 'guns']--;
+    const p = odds(S, n, t, force) + (t.i === foe.cap ? 0.12 : 0);
+    if (!best || p > best.p) best = { p, t, force };
+  }
+  return best;
+}
+
+function campaign(S, n, T) {
+  const heat = LEVELS[S.level].war, foes = S.nations.filter(x => x !== n && !x.out && atWar(S, n.id, x.id));
+  for (const foe of foes) {
+    const blows = foe.id === 0 && S.level !== 'fierce' ? 1 : 2;       // the player always gets a year to answer
+    for (let k = 0; k < blows && !foe.out && atWar(S, n.id, foe.id) && !S.over; k++) {
+      const plan = bestAssault(S, n, foe);
+      if (!plan || plan.p < 0.55 - T.war * 0.008) break;
+      attack(S, n, plan.t, plan.force);
+    }
+    const war = S.wars[`${Math.min(n.id, foe.id)}-${Math.max(n.id, foe.id)}`];
+    if (war && !foe.out) {
+      const long = S.year - war.from, losing = might(n) < might(foe) * 0.8;
+      if (long >= 3 && (losing || rnd(S) < long * 0.06)) {
+        if (foe.id === 0) S.offers.push({ from: n.id, kind: 'peace' }); else makePeace(S, n, foe);
+      }
+    }
+  }
+  if (foes.length || S.year < START_YEAR + 14 || regiments(n) < 4 || rnd(S) > T.war * 0.0085 * heat) return;
+  const marks = S.nations.filter(x => x !== n && !x.out && !S.pacts[`${Math.min(n.id, x.id)}-${Math.max(n.id, x.id)}`]
+    && x.accord !== n.id && !(x.great && relation(S, n.id, x.id) > 20) && !(x.id === 0 && S.year < START_YEAR + 22))
+    .map(x => ({ x, a: bestAssault(S, n, x) })).filter(m => m.a && m.a.p > 0.66 && (!m.x.great || might(n) > might(m.x) * 1.15));
+  if (!marks.length) return;
+  marks.sort((a, b) => b.a.p - (b.x.great ? 0.15 : 0) - a.a.p + (a.x.great ? 0.15 : 0));
+  declare(S, n, marks[0].x);
+}
+
+function planYear(S, n) {
+  const T = temperOf(n);
+  economy(S, n, T);
+  courtship(S, n, T);
+  n.trade = suggestTrade(S, n);
+  campaign(S, n, T);
+}
+const acceptsPeace = (S, n) => {          // would rival n accept peace offered by the player?
+  const war = S.wars['0-' + n.id];
+  if (!war) return false;
+  if (!n.great) return S.year > war.from;
+  return might(n) < might(S.nations[0]) * 1.1 || S.year - war.from >= 5;
+};
+
+/* ===== draw.js ===== */
+// The map: rendered pictures of each district set into hand-made coastlines, borders and rails.
+// The land is painted once onto a hidden canvas and reused; only trains, ships, smoke and the
+// selection ring are redrawn each frame. Shapes are in "hex units": 1 = the radius of a district.
+const S3 = Math.sqrt(3), N = W * H;
+const noise = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+const mid = i => { const c = i % W, r = (i - c) / W; return [S3 * (c + 0.5 + (r % 2) / 2), 1.5 * r + 1]; };
+const MID = Array.from({ length: N }, (_, i) => mid(i));
+
+// Every shared corner and edge is nudged by the same amount from both sides, so borders wander
+// like real ones but still fit together exactly.
+function corner(i, k) {
+  const a = Math.PI / 3 * k - Math.PI / 6, x = MID[i][0] + Math.cos(a), y = MID[i][1] + Math.sin(a), p = Math.round(x * 20), q = Math.round(y * 20);
+  return [x + (noise(p, q) - 0.5) * 0.3, y + (noise(q, p + 9) - 0.5) * 0.3];
+}
+function edge(i, k) {
+  const a = corner(i, k), b = corner(i, k + 1), flip = Math.abs(a[0] - b[0]) > 0.02 ? a[0] > b[0] : a[1] > b[1], [p, q] = flip ? [b, a] : [a, b];
+  const s = Math.round((a[0] + b[0]) * 10), t = Math.round((a[1] + b[1]) * 10), dx = q[0] - p[0], dy = q[1] - p[1];
+  const line = [p, ...[0.2, 0.4, 0.6, 0.8].map((f, n) => { const o = (noise(s + n * 7, t) - 0.5) * 0.17; return [p[0] + dx * f - dy * o, p[1] + dy * f + dx * o]; }), q];
+  return flip ? line.reverse() : line;
+}
+const EDGE = Array.from({ length: N }, (_, i) => Array.from({ length: 6 }, (_, k) => edge(i, k)));
+const trace = (path, pts, on) => pts.forEach(([x, y], n) => n || on ? path.lineTo(x, y) : path.moveTo(x, y));
+const SHAPE = EDGE.map(e => { const p = new Path2D(); e.forEach((pts, k) => trace(p, pts, k > 0)); p.closePath(); return p; });
+const joined = list => { const p = new Path2D(); for (const i of list) p.addPath(SHAPE[i]); return p; };
+
+function layout(width, height, view, cover = 0, sel = -1) {
+  const R = Math.min(width / (S3 * (W + 0.7)), height / (1.5 * H + 1)) * view.zoom, w = R * S3 * (W + 0.5), h = R * (1.5 * H + 0.5);
+  const lim = (v, box, size) => size <= box ? (box - size) / 2 : Math.min(12, Math.max(box - size - 12, v));
+  view.x = lim(view.x, width, w); view.y = lim(view.y, height, h);
+  // When the sheet covers the lower part of the map, slide up just enough to keep the chosen district in sight.
+  const y = sel < 0 ? 0 : view.y + R * MID[sel][1], lift = cover ? Math.max(0, y + R * 1.4 - (height - cover)) : 0;
+  return { R, x: view.x, y: view.y - lift };
+}
+function tileAt(L, px, py) {
+  let best = -1, far = 1;
+  for (let i = 0; i < N; i++) { const d = (L.x + L.R * MID[i][0] - px) ** 2 + (L.y + L.R * MID[i][1] - py) ** 2; if (d < far * L.R * L.R) { far = d / (L.R * L.R); best = i; } }
+  return best;
+}
+
+// ---- pictures ----
+// Every district was modelled in 3D and rendered with traced light (see art3d/). A district is two pictures:
+// its ground, clipped to the district's own wandering outline, and what stands on it, which may overlap the neighbour behind.
+const KIND = ['grain', 'timber', 'wool', 'coal', 'ore', 'oil', 'city'], BASE_COLOR = { grain: '#a9a254', timber: '#5f7a3a', wool: '#86a24a', coal: '#7c7f5a', ore: '#a0957a', oil: '#d9ab72', city: '#b9ad8c' };
+const PIC = {}; let whenReady = () => {};
+function loadPictures(done) { whenReady = done; for (const k of ['ground', 'objects', 'trains', 'ships']) { const i = new Image(); i.onload = () => { PIC[k] = i; whenReady(); }; i.src = 'art/' + k + '.webp'; } }
+const cell = (g, sheet, n, cols, w, h, x, y, dw, dh) => { if (PIC[sheet]) g.drawImage(PIC[sheet], n % cols * w, Math.floor(n / cols) * h, w, h, x, y, dw, dh); };
+const TILE_W = 2.4, TILE_H = 2.8, TILE_UP = 1.65;        // the camera's window, in hex units, and how far its top sits above the centre
+const tilePic = (g, sheet, kind, lvl, x, y) => cell(g, sheet, KIND.indexOf(kind) * 4 + lvl, 7, 240, 280, x - TILE_W / 2, y - TILE_UP, TILE_W, TILE_H);
+const disc = (g, fill, x, y, r, ry = r) => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, 7); g.fill(); };
+const box = (g, fill, x, y, w, h) => { g.fillStyle = fill; g.fillRect(x, y, w, h); };
+const line = (g, color, width, ...pts) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); for (let k = 0; k < pts.length; k += 2) k ? g.lineTo(pts[k], pts[k + 1]) : g.moveTo(pts[0], pts[1]); g.stroke(); };
+const flag = (g, color, x, y) => { line(g, '#2b2b26', 0.04, x, y, x, y - 0.5); g.fillStyle = color; g.beginPath(); g.moveTo(x, y - 0.5); g.lineTo(x + 0.36, y - 0.4); g.lineTo(x, y - 0.27); g.fill(); };
+const cityLevel = n => n.great ? Math.min(3, 1 + Math.floor(Object.values(n.mills).reduce((a, b) => a + b, 0) / 15)) : 0;
+
+// ---- the still layer ----
+function still(g, S, L) {
+  const { tiles } = S, me = S.nations[0], land = tiles.filter(t => t.own >= 0), ids = land.map(t => t.i), all = joined(ids);
+  g.save(); g.translate(L.x, L.y); g.scale(L.R, L.R); g.lineCap = g.lineJoin = 'round';
+  for (const [w, c] of [[2.5, 'rgba(120,205,200,.16)'], [1.7, 'rgba(140,218,208,.2)'], [0.95, 'rgba(170,232,218,.32)'], [0.36, 'rgba(255,255,255,.62)']]) { g.strokeStyle = c; g.lineWidth = w; g.stroke(all); }
+  g.save(); g.translate(0.05, 0.27); g.fillStyle = '#4c3a2a'; g.fill(all); g.strokeStyle = '#4c3a2a'; g.lineWidth = 0.05; g.stroke(all); g.restore();
+  g.save(); g.translate(0.02, 0.11); g.fillStyle = '#7f6343'; g.fill(all); g.restore();
+  const look = t => t.r ? [t.r, t.lvl] : ['city', cityLevel(S.nations[t.own])];
+  for (const t of land) {
+    const [x, y] = MID[t.i], [k, lvl] = look(t);
+    g.fillStyle = g.strokeStyle = BASE_COLOR[k]; g.lineWidth = 0.04; g.fill(SHAPE[t.i]); g.stroke(SHAPE[t.i]);
+    g.save(); g.clip(SHAPE[t.i]); tilePic(g, 'ground', k, lvl, x, y); g.restore();
+  }
+  const light = g.createLinearGradient(0, 0, S3 * W, 1.5 * H); light.addColorStop(0, 'rgba(255,240,200,.1)'); light.addColorStop(0.55, 'rgba(255,255,255,0)'); light.addColorStop(1, 'rgba(20,40,70,.16)'); g.fillStyle = light; g.fill(all);
+  g.strokeStyle = 'rgba(45,35,20,.3)'; g.lineWidth = 0.028; g.setLineDash([0.1, 0.1]); for (const t of land) g.stroke(SHAPE[t.i]); g.setLineDash([]);
+  const rims = [];
+  // Each nation washes the inside of its frontier in its own colour, like an old atlas.
+  for (const n of S.nations) {
+    const mine = land.filter(t => t.own === n.id); if (!mine.length) continue;
+    const rim = new Path2D(); for (const t of mine) sides(t.i).forEach((j, k) => { if (j < 0 || tiles[j].own !== n.id) trace(rim, EDGE[t.i][k]); });
+    rims.push([n, rim]);
+    g.save(); g.clip(joined(mine.map(t => t.i))); g.strokeStyle = n.color;
+    if (n.great) { g.globalAlpha = 0.34; g.lineWidth = 0.95; g.stroke(rim); g.globalAlpha = 1; g.lineWidth = 0.34; g.stroke(rim); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 0.09; g.stroke(rim); }
+    else { g.globalAlpha = 0.3; g.lineWidth = 0.5; g.stroke(rim); g.globalAlpha = 0.95; g.lineWidth = 0.15; g.stroke(rim); g.globalAlpha = 1; if (n.accord !== null) { g.strokeStyle = S.nations[n.accord].color; g.lineWidth = 0.36; g.setLineDash([0.36, 0.34]); g.stroke(rim); g.setLineDash([]); } }
+    g.restore();
+  }
+  for (const [c, w, dash] of [['rgba(60,45,30,.45)', 0.3, []], ['#5a4231', 0.21, [0.05, 0.075]], ['#2b2320', 0.115, []], ['#cfd8da', 0.055, []]]) {
+    g.strokeStyle = c; g.lineWidth = w; g.lineCap = dash.length ? 'butt' : 'round'; g.setLineDash(dash); g.beginPath();
+    for (const t of land) if (t.rail) for (const j of near(t.i)) if (j > t.i && tiles[j].rail && tiles[j].own === t.own) { g.moveTo(...MID[t.i]); g.lineTo(...MID[j]); }
+    g.stroke();
+  }
+  g.setLineDash([]); g.lineCap = 'round';
+  const net = network(S, me);
+  for (const t of land) {
+    const [x, y] = MID[t.i], n = S.nations[t.own];
+    tilePic(g, 'objects', ...look(t), x, y); if (t.i === n.cap) flag(g, n.color, x + 0.02, y - 0.72);
+  }
+  // Frontiers, forts and level dots go over the scenery, or trees and peaks would hide whose land is whose.
+  for (const great of [false, true]) for (const [n, rim] of rims) if (n.great === great) { g.strokeStyle = great ? 'rgba(255,255,255,.9)' : 'rgba(40,34,26,.35)'; g.lineWidth = great ? 0.3 : 0.12; g.stroke(rim); g.strokeStyle = great ? n.color : n.accord !== null ? S.nations[n.accord].color : n.color; g.lineWidth = great ? 0.19 : 0.08; if (!great && n.accord !== null) { g.lineWidth = 0.16; g.setLineDash([0.3, 0.25]); } g.stroke(rim); g.setLineDash([]); }
+  for (const t of land) {
+    const [x, y] = MID[t.i], n = S.nations[t.own];
+    if (t.fort) { const a = x + 0.52, b = y - 0.3; disc(g, 'rgba(30,30,20,.3)', a + 0.06, b + 0.17, 0.24, 0.08); box(g, '#cfc8b6', a - 0.17, b - 0.1, 0.2, 0.26); box(g, '#938c7c', a + 0.03, b - 0.1, 0.14, 0.26); for (let k = 0; k < 3; k++) box(g, '#cfc8b6', a - 0.19 + k * 0.14, b - 0.18, 0.09, 0.09); if (t.fort > 1) flag(g, n.color, a, b - 0.12); }
+    if (n === me && t.i !== me.cap) {                // pips: district level; dark means its goods never leave
+      const how = delivery(S, me, t, net), dry = t.r === 'oil' && !has(me, 'drill'), w = 0.13 + t.lvl * 0.2;
+      g.strokeStyle = '#2a211a'; g.lineWidth = 0.25; g.beginPath(); g.moveTo(x - w + 0.13, y + 0.74); g.lineTo(x + w - 0.13, y + 0.74); g.stroke();
+      for (let k = 0; k <= t.lvl; k++) disc(g, how === 'none' || dry ? '#7a6b5e' : how === 'cart' ? '#ffce4a' : '#fff', x + (k - t.lvl / 2) * 0.2, y + 0.74, 0.07);
+    }
+  }
+  g.restore();
+  if (L.R > 30) { g.font = `700 ${Math.round(Math.min(16, L.R * 0.3))}px sans-serif-condensed, "Roboto Condensed", "Arial Narrow", sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; for (const t of land) { const x = L.x + L.R * MID[t.i][0], y = L.y + L.R * (MID[t.i][1] - (t.r ? 0.62 : -0.5)); g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,253,246,.9)'; g.strokeText(t.name, x, y); g.fillStyle = '#221a14'; g.fillText(t.name, x, y); } }
+}
+
+// ---- what moves ----
+const puff = (g, x, y, t, s = 1) => { for (let k = 0; k < 3; k++) { const p = (t * 0.32 + k / 3) % 1; g.globalAlpha = (1 - p) * 0.6; disc(g, '#fff', x + p * 0.4 * s, y - p * 0.62 * s, (0.05 + 0.13 * p) * s); } g.globalAlpha = 1; };
+function routes(S) {                                   // trains run between a capital and the ends of its lines
+  const out = [];
+  for (const n of S.nations) if (n.great && !n.out) {
+    const from = new Map([[n.cap, -1]]), todo = [n.cap], last = [];
+    for (let i; (i = todo.shift()) !== undefined;) { let on = false; for (const j of near(i)) if (!from.has(j) && S.tiles[j].own === n.id && S.tiles[j].rail) { from.set(j, i); todo.push(j); on = true; } if (!on && i !== n.cap) last.push(i); }
+    last.reverse().slice(0, n.id ? 1 : 3).forEach((end, k) => { const path = []; for (let i = end; i >= 0; i = from.get(i)) path.push(MID[i]); out.push({ path, tint: n.id, shift: n.id * 7 + k * 3.3 }); });
+  }
+  return out;
+}
+function lanes(S) {                                    // ships sail between far-apart stretches of open sea
+  const sea = S.tiles.filter(t => t.own < 0).map(t => t.i), wet = new Set(sea), out = [];
+  for (let k = 0; k < 4 && sea.length > 30; k++) {
+    const a = sea[Math.floor(noise(S.seed, k) * sea.length)], from = new Map([[a, -1]]), todo = [a]; let end = a;
+    for (let i; (i = todo.shift()) !== undefined;) { end = i; for (const j of near(i)) if (wet.has(j) && !from.has(j)) { from.set(j, i); todo.push(j); } }
+    const path = []; for (let i = end; i >= 0; i = from.get(i)) path.push(MID[i]);
+    if (path.length > 5) out.push({ path, shift: k * 9 });
+  }
+  return out;
+}
+function along(path, d) { const max = path.length - 1, p = Math.max(0, Math.min(max - 0.0001, d)), k = Math.floor(p), f = p - k, a = path[k], b = path[k + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, b[0] - a[0], b[1] - a[1]]; }
+const pingpong = (t, len) => { const p = t % (2 * len); return p < len ? [p, 1] : [2 * len - p, -1]; };
+// Six rendered headings, one for each way a line can run.
+function train(g, r, time) {
+  const len = r.path.length - 1; if (len < 1) return;
+  const [d, way] = pingpong(time * 0.35 + r.shift, len), cars = [2, 1, 0].map(k => { const [x, y, dx, dy] = along(r.path, d - way * k * 0.29); return { k, x, y, a: (Math.round(Math.atan2(dy * way, dx * way) / (Math.PI / 3)) + 6) % 6 }; }).sort((a, b) => a.y - b.y);
+  for (const c of cars) cell(g, 'trains', r.tint * 12 + (c.k ? 6 : 0) + c.a, 6, 112, 112, c.x - 0.33, c.y - 0.42, 0.66, 0.66);
+  const e = cars.find(c => !c.k); puff(g, e.x, e.y - 0.28, time * 1.6 + r.shift, 0.6);
+}
+function ship(g, r, time, steam) {
+  const [d, way] = pingpong(time * 0.16 + r.shift, r.path.length - 1), [x, y, dx] = along(r.path, d), dir = dx * way < -0.01 ? -1 : 1;
+  g.save(); g.translate(x, y + Math.sin(time * 1.6 + r.shift) * 0.03); g.scale(dir, 1); line(g, 'rgba(255,255,255,.55)', 0.05, -0.85, 0.16, -0.4, 0.13); line(g, 'rgba(255,255,255,.4)', 0.04, -1.05, 0.24, -0.55, 0.21); cell(g, 'ships', steam ? 1 : 0, 2, 144, 144, -0.75, -0.95, 1.5, 1.5); g.restore();
+  if (steam) puff(g, x, y - 0.55, time + r.shift, 0.8);
+}
+
+const still0 = { canvas: null, L: null, at: 0, S: null, trains: [], ships: [] };
+const refresh = () => { still0.L = null; };     // call when the game changes
+function paint(g, S, width, height, dpr, view, sel, cover, time) {
+  const L = layout(width, height, view, cover, sel), c = still0, now = performance.now();
+  if (!c.canvas) c.canvas = document.createElement('canvas');
+  const sized = c.canvas.width === Math.round(width * dpr) && c.canvas.height === Math.round(height * dpr), same = c.L && c.L.R === L.R && c.L.x === L.x && c.L.y === L.y;
+  // While a finger is dragging, slide the last picture and repaint it sharply a few times a second.
+  if (!c.L || !sized || (!same && now - c.at > 110)) {
+    if (!c.L || !sized) { c.trains = routes(S); c.ships = lanes(S); }
+    if (!sized) { c.canvas.width = Math.round(width * dpr); c.canvas.height = Math.round(height * dpr); }
+    const s = c.canvas.getContext('2d'); s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, c.canvas.width, c.canvas.height); s.setTransform(dpr, 0, 0, dpr, 0, 0); still(s, S, L); c.L = L; c.at = performance.now(); g.canvas.dataset.paint = Math.round(c.at - now);
+  }
+  const settled = c.L.R === L.R && c.L.x === L.x && c.L.y === L.y;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const sea = g.createLinearGradient(0, 0, width * 0.4, height); sea.addColorStop(0, '#2a93a0'); sea.addColorStop(0.55, '#1b7484'); sea.addColorStop(1, '#125468'); g.fillStyle = sea; g.fillRect(0, 0, width, height);
+  g.save(); g.translate(L.x, L.y); g.scale(L.R, L.R); g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 0.055;
+  for (let i = 0; i < N; i++) if (S.tiles[i].own < 0 && (i * 7) % 3 === 0) { const p = (time * 0.12 + noise(i, 2)) % 1, x = MID[i][0] + p * 0.5 - 0.25 + (noise(i, 5) - 0.5) * 0.6, y = MID[i][1] + (noise(i, 6) - 0.5) * 0.6; g.strokeStyle = `rgba(225,250,245,${(Math.sin(p * Math.PI) * 0.36).toFixed(3)})`; g.beginPath(); g.moveTo(x - 0.34, y); g.quadraticCurveTo(x - 0.17, y - 0.14, x, y); g.quadraticCurveTo(x + 0.17, y - 0.14, x + 0.34, y); g.stroke(); }
+  g.restore();
+  const k = L.R / c.L.R; g.drawImage(c.canvas, L.x - c.L.x * k, L.y - c.L.y * k, width * k, height * k);
+  g.save(); g.translate(L.x, L.y); g.scale(L.R, L.R); g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const r of c.ships) ship(g, r, time, S.year >= 1865);
+  for (const r of c.trains) train(g, r, time);
+  for (const n of S.nations) if (n.great && !n.out) puff(g, MID[n.cap][0] + 0.3, MID[n.cap][1] - 0.95, time + n.id * 0.7);
+  if (sel >= 0) { const glow = 0.5 + Math.sin(time * 4) * 0.5; g.strokeStyle = '#1b1511'; g.lineWidth = 0.25; g.stroke(SHAPE[sel]); g.strokeStyle = '#fff'; g.lineWidth = 0.12 + glow * 0.04; g.stroke(SHAPE[sel]); }
+  g.restore();
+  return { L, settled };
+}
+
+/* ===== art.js ===== */
+// Illustrations outside the map: soldiers, battle scenes, page headers and the title picture. All original SVG.
+const pt = (f, d, extra = '') => `<path fill="${f}" d="${d}" ${extra}/>`;
+const wheel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#4a2f22"/><circle cx="${x}" cy="${y}" r="${r - 2}" fill="#b98350"/><path stroke="#4a2f22" stroke-width="1.300" d="M${x - r} ${y}h${2 * r}M${x} ${y - r}v${2 * r}"/><circle cx="${x}" cy="${y}" r="1.800" fill="#2b211c"/>`;
+// One figure facing right in a 44 by 44 box. era: 0 muskets, 1 rifles, 2 motors.
+function figure(u, era, color) {
+  const skin = '#f0c39c', dark = '#2b2622';
+  if (u === 'foot') return pt('#e9e2d0', era ? 'M17 27h10l2 14h-5l-2-9-3 9h-5z' : 'M17 27h10l1 14h-4l-2-9-2 9h-5z') + pt(dark, 'M13 39h7v3h-7zM24 39h7v3h-7z') + pt(era === 2 ? '#7a7a58' : color, 'M16 15h12l1 13H15z') + pt('rgba(0,0,0,.2)', 'M24 15h4l1 13h-5z') + `<path stroke="#fff" stroke-width="1.600" d="${era === 2 ? 'M16 24h12' : 'm17 15 10 12'}"/><circle cx="22" cy="11" r="4" fill="${skin}"/>`
+    + (era === 0 ? pt(dark, 'M17.500 1h9v8.500h-9z') + pt(color, 'M20.500-1h3v5h-3z') : era === 1 ? pt(color, 'M17.500 5h9v4.500h-9z') + pt(dark, 'M23 8.500h6.500v1.800H23z') : pt('#5d6a4d', 'M16 9.500a6 6 0 0 1 12 0l1.500 1.200h-15z'))
+    + `<path stroke="#6b4329" stroke-width="2.400" stroke-linecap="round" d="M15 26 35 13"/><path stroke="#b9c6cc" stroke-width="1.500" d="m35 13 7-4.500"/>` + pt(skin, 'M25 18h5v4h-5z');
+  if (u === 'horse' && era < 2) return pt('#8a5533', 'M8 24c4-4 14-4 20-2l5-8 5 1 3 6-5 2-4 7-2 12h-3l-1-10H16l-3 10h-3l1-11-3-2z') + pt('#5e3620', 'm32 13 3-1-3 9-3 2zM8 24c-4 2-4 7-3 11 2-2 3-5 5-7zM12 30l-4 12h3l5-11zM26 32l3 10h-3l-4-10z') + pt(color, 'M17 10h8l1 12h-9z') + pt('#e9e2d0', 'M18 21h7l1 8h-4z') + `<circle cx="21.500" cy="6.500" r="3.500" fill="${skin}"/>` + (era ? pt(color, 'M17.500 2h8v3.500h-8z') : pt('#c8a03a', 'M17.500 5a4 4 0 0 1 8 0v1h-8z') + pt('#d23420', 'M19-1h7l-2 3.500h-5z')) + `<path stroke="#dce6ea" stroke-width="1.800" stroke-linecap="round" d="m26 15 11-13"/>`;
+  if (u === 'horse') return pt('#6d7a55', 'M3 33V22l8-3h20l9 6v8z') + pt('#56623f', 'M3 29h37v4H3z') + pt('#7f8d64', 'M14 19v-7h13v7z') + pt('#4b5638', 'M27 13.500h13v2.500H27z') + pt(color, 'M7 23h7v5H7z') + pt('#23282a', 'M31 22h5v2.500h-5z') + '<circle cx="11" cy="35" r="6" fill="#23282a"/><circle cx="32" cy="35" r="6" fill="#23282a"/><circle cx="11" cy="35" r="2.500" fill="#9aa587"/><circle cx="32" cy="35" r="2.500" fill="#9aa587"/>';
+  const tilt = [-12, -20, -42][era], barrel = era === 2 ? '#5d6a4d' : era ? '#5d717b' : '#b58a2e';
+  return pt('#5b3a22', 'm2 41 16-11 4 3L6 43z') + `<g transform="rotate(${tilt} 20 27)">${pt(barrel, era === 2 ? 'M12 22h28v7H12z' : 'M11 22h30v2l1 3-1 1H11c-3 0-3-6 0-6z')}${pt('rgba(255,255,255,.3)', 'M12 23h28v1.600H12z')}</g>` + (era ? pt(color, 'm21 13 5 2-2 20h-5z') : '') + wheel(20, 33, 9);
+}
+const unitIcon = (u, era, color) => `<svg class="unit" viewBox="-1 -3 46 48" aria-hidden="true">${figure(u, era, color)}</svg>`;
+
+// A battle picture: up to seven figures a side, the beaten side falling back.
+function battle(b, a, d) {
+  const side = (list, era, color, lost, left) => list.map((u, k) => { const row = k % 2, x = left ? 118 - k * 17 - row * 5 : 214 + k * 17 + row * 5, y = 40 + row * 15, fell = k >= list.length - lost;
+    return `<g transform="translate(${x} ${y})${left ? '' : ' scale(-1 1)'}${fell ? ' rotate(-72 22 40)' : ''}" opacity="${fell ? 0.45 : 1}">${figure(u, era, color)}</g>`; }).reverse().join('');
+  const force = [], total = UNIT_KEYS.reduce((s, u) => s + b.force[u], 0), show = Math.min(7, total), left = { ...b.force };
+  while (force.length < show) for (const u of UNIT_KEYS) if (left[u] > 0 && force.length < show) { force.push(u); left[u]--; }
+  const foes = Array.from({ length: Math.min(6, Math.max(2, b.held)) }, (_, k) => ['foot', 'guns', 'foot', 'horse', 'foot', 'guns'][k]);
+  const fall = (lost, all, seen, broke) => Math.min(seen, Math.max(Math.round(lost / Math.max(1, all) * seen), broke ? 1 : 0));
+  return `<svg class="scene" viewBox="0 0 334 112" role="img" aria-label="${b.win ? 'The attackers break through' : 'The attackers are driven back'}"><defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3a469"/><stop offset="1" stop-color="#fbe3b2"/></linearGradient></defs><path fill="url(#dusk)" d="M0 0h334v112H0z"/>${pt('#c99a72', 'M0 52c50-24 90-6 130-16s80-20 120-6 60 4 84-2v84H0z')}${pt('#86a35a', 'M0 66c60-12 120-6 180-8s110-6 154 2v52H0z')}${pt('#6d8b48', 'M0 92c80-8 220-10 334-2v22H0z')}
+${side(force, b.eraA, a.color, fall(b.lostA, total, force.length, !b.win), true)}${side(foes, b.eraD, d.color, fall(b.lostD, b.held, foes.length, b.win), false)}<g fill="#fff" opacity=".85"><circle cx="164" cy="58" r="9"/><circle cx="176" cy="50" r="13"/><circle cx="188" cy="60" r="10"/><circle cx="176" cy="66" r="9"/></g>${pt('#ffd34d', 'm176 44 3 9 9-4-5 8 8 5-10 1 1 9-6-7-7 7 1-10-9-1 8-5-5-8 9 4z')}</svg>`;
+}
+
+const sky = (a, b, id) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path fill="url(#${id})" d="M0 0h400v130H0z"/>`;
+const wrap = (label, body) => `<svg class="banner" viewBox="0 0 400 130" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${label}">${body}</svg>`;
+const BANNER = {
+  // The skyline is your own industry: each mill grows with its level and smokes when it runs.
+  works(n, runs) {
+    let x = 14; const tone = { steel: '#7d4438', planks: '#a8693d', cloth: '#5b6f86', wares: '#8a5a6b', arms: '#5f6650' };
+    const mills = MILL_KEYS.map(g => { const v = n.mills[g], w = 58 + Math.min(10, v), h = 22 + v * 3, y = 114 - h, on = runs[g] > 0, at = x; x += w + 12; let out = '';
+      const chimneys = 1 + Math.floor(v / 5);
+      for (let k = 0; k < chimneys; k++) { const cx = at + 10 + k * 15, top = y - 16 - (k % 2) * 7; out += pt('#8f4b3a', `M${cx} ${top}h7v${116 - top}h-7z`) + pt('#4b241b', `M${cx - 1} ${top}h9v3h-9z`); if (on) out += `<g class="smoke" style="animation-delay:-${k * 1.3 + at / 90}s"><circle cx="${cx + 5}" cy="${top - 5}" r="4"/><circle cx="${cx + 11}" cy="${top - 12}" r="6"/><circle cx="${cx + 20}" cy="${top - 19}" r="8"/></g>`; }
+      out += pt(tone[g], `M${at} ${y}h${w}v${h}h-${w}z`) + pt('rgba(0,0,0,.2)', `M${at + w * 0.7} ${y}h${w * 0.3}v${h}h-${w * 0.3}z`);
+      for (let k = 0; k < 4; k++) out += pt('#3f2f2a', `M${at + k * w / 4} ${y}v-8l${w / 4} 8z`);
+      for (let r = 0; r < Math.floor(h / 15); r++) for (let k = 0; k < 4; k++) out += pt(on ? '#ffe08a' : '#39434a', `M${at + 7 + k * (w - 10) / 4} ${y + 6 + r * 14}h7v7h-7z`);
+      return out; }).join('');
+    return wrap('Your mills at work', sky('#f0a06e', '#fbe0ae', 'b1') + pt('#e2b189', 'M0 84c60-26 110-14 170-24s120-14 230 6v64H0z') + mills + pt('#4a3a30', 'M0 114h400v16H0z') + pt('#cfd8da', 'M0 119h400v1.500H0zM0 124h400v1.500H0z'));
+  },
+  trade(n, late) {
+    const count = Math.min(7, n.ships), ships = Array.from({ length: count }, (_, k) => { const far = k % 2, s = far ? 0.7 : 1, x = 26 + k * 340 / Math.max(3, count), y = far ? 74 : 96;
+      return `<g class="bob" style="animation-delay:-${k * 0.7}s"><g transform="translate(${x} ${y}) scale(${s})">${late ? pt('#fffaf0', 'M10-14h30v14H10z') + pt(n.color, 'M20-30h8v16h-8z') + pt('#2b211c', 'M20-32h8v4h-8z') : '<path stroke="#5b3a22" stroke-width="2" d="M18 0v-44M36 0v-36"/>' + pt('#fffaf0', 'M20-42c12 6 14 22 12 38H20zM38-34c9 5 11 18 9 30h-9zM16-38v32H3C4-20 9-32 16-38z')}${pt('#3a2620', 'M-4 0h62l-9 14H5z')}${pt(n.color, 'M-4 0h62l-2 4H-1z')}</g></g>`; }).join('');
+    return wrap(`Your fleet of ${n.ships} ships`, sky('#7fc6cf', '#e9f3df', 'b2') + '<circle cx="330" cy="34" r="16" fill="#fff6cf"/>' + pt('#7fa88c', 'M0 66c50-20 90-8 140-14s90 2 130 8 90-2 130 4v20H0z') + pt('#2a8d97', 'M0 70h400v60H0z') + pt('#1b7484', 'M0 98c40-6 80 6 130 0s90-4 140 0 90 4 130-2v34H0z') + ships + pt('#8a6a4c', 'M0 116h400v14H0z') + pt('#5b3a22', 'M20 108h7v12h-7zM140 108h7v12h-7zM260 108h7v12h-7zM372 108h7v12h-7z'));
+  },
+  army(n, era) {
+    const list = UNIT_KEYS.flatMap(u => Array(Math.min(8, n.army[u])).fill(u)).slice(0, 18), step = Math.min(38, 350 / Math.max(1, list.length));
+    return wrap('Your regiments on parade', sky('#9ccbd6', '#f4ecc8', 'b3') + pt('#a9bf83', 'M0 72c70-22 130-6 200-14s140-8 200 6v66H0z') + pt('#7f9f55', 'M0 92h400v38H0z') + '<path stroke="#5b3a22" stroke-width="3" d="M372 24v90"/>' + `<path class="flag" fill="${n.color}" d="M370 26c-14-6-22 6-38 0v24c16 6 24-6 38 0z"/>` + list.map((u, k) => `<g transform="translate(${8 + k * step} ${70 + (k % 2) * 10})">${figure(u, era, n.color)}</g>`).join(''));
+  },
+  labs(n) {                                            // one drawer in the cabinet for every patent
+    return wrap(`${n.patents.length} of ${PATENT_KEYS.length} patents held`, sky('#28585c', '#3b7a78', 'b4') + PATENT_KEYS.map((p, k) => { const x = 14 + (k % 13) * 21.500, y = 18 + Math.floor(k / 13) * 30, on = n.patents.includes(p); return pt(on ? '#c98f4c' : '#24464a', `M${x} ${y}h18v24h-18z`) + (on ? pt('#ffd76a', `M${x + 5} ${y + 5}h8v5h-8z`) + `<circle cx="${x + 9}" cy="${y + 17}" r="2.500" fill="#5b3a22"/>` : ''); }).join('')
+      + pt('#8a5a34', 'M0 104h400v10H0z') + pt('#6b4329', 'M0 114h400v16H0z') + pt('#cfe8ea', 'M320 58h14v16l16 28a4 4 0 0 1-4 6h-38a4 4 0 0 1-4-6l16-28z', 'opacity=".9"') + pt('#d23420', 'M311 90h32l7 12a4 4 0 0 1-4 6h-38a4 4 0 0 1-4-6z') + pt('#8a5a34', 'M318 54h18v6h-18z') + '<g class="smoke"><circle cx="327" cy="46" r="4"/><circle cx="332" cy="36" r="6"/><circle cx="328" cy="24" r="7"/></g>'
+      + pt('#b98a2e', 'M366 104V74h6v30z') + pt('#ffd76a', 'M356 64a13 13 0 1 1 26 0 13 13 0 0 1-26 0z') + pt('#cfe8ea', 'M360 64a9 9 0 1 1 18 0 9 9 0 0 1-18 0z'));
+  },
+};
+
+const TITLE = '<img class="scene title" src="art/title.webp" width="720" height="520" alt="A steam engine crosses a stone viaduct over the water at dusk">';
+// The large picture of a district, or of a capital, at its present level.
+const closeUp = (kind, lvl, what) => `<img class="place" src="art/${kind}-${lvl}.webp" width="640" height="356" alt="${what}">`;
+
+/* ===== ui.js ===== */
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const SAVE = 'brass-meridian-1';
+let S = null, tab = 'map', part = 'mills', sel = -1, force = null, view = { zoom: 1, x: 0, y: 0 }, L = null, sound = true, moreOf = null;
+
+// ---- pictures ----
+const ICON = {
+  coin: '<circle cx="12" cy="12" r="9" fill="#b9851a"/><circle cx="12" cy="11" r="8.4" fill="#ffd34d"/><path d="M12 6.5 13.6 10l3.7.3-2.8 2.4.9 3.6L12 14.300l-3.400 2 .9-3.600-2.800-2.400 3.700-.3z" fill="#b9851a"/>',
+  crew: '<circle cx="12" cy="8" r="4.500" fill="#f1c29b"/><path d="M7 7a5 5 0 0 1 10 0h1.500v1.500h-13V7z" fill="#8c4a38"/><path d="M4 21c0-5 3.500-7.500 8-7.500s8 2.500 8 7.500z" fill="#2673c9"/>',
+  haul: '<path d="M3 8h9V5h7v11H3z" fill="#d23420"/><path d="M14 7h3.500v3.500H14z" fill="#fff"/><path d="M5 3.500h3V8H5z" fill="#3a2a22"/><circle cx="7" cy="17.500" r="3" fill="#3a2a22"/><circle cx="15.500" cy="17.500" r="3" fill="#3a2a22"/>',
+  grain: '<path d="M11.300 22V9h1.400v13z" fill="#9a7418"/><g fill="#e5b322"><ellipse cx="12" cy="5" rx="2" ry="3.500"/><ellipse cx="8.500" cy="9.500" rx="1.900" ry="3.400" transform="rotate(-28 8.500 9.500)"/><ellipse cx="15.500" cy="9.500" rx="1.900" ry="3.400" transform="rotate(28 15.500 9.500)"/><ellipse cx="8.500" cy="15" rx="1.900" ry="3.400" transform="rotate(-28 8.500 15)"/><ellipse cx="15.500" cy="15" rx="1.900" ry="3.400" transform="rotate(28 15.500 15)"/></g>',
+  timber: '<g fill="#8a5a34"><path d="M3 12h14v6H3zM7 6h13v6H7z"/></g><g fill="#e3b98a"><circle cx="17" cy="15" r="3"/><circle cx="20" cy="9" r="3"/></g><circle cx="17" cy="15" r="1.200" fill="#8a5a34"/><circle cx="20" cy="9" r="1.200" fill="#8a5a34"/>',
+  wool: '<g fill="#fff" stroke="#7c8b80" stroke-width="1.200"><circle cx="8" cy="13" r="4.500"/><circle cx="14" cy="13" r="5"/><circle cx="11" cy="9" r="4.500"/></g><path d="M8 11c3 2 5 2 8 0M8 15c3 1.500 5 1.500 7 0" fill="none" stroke="#7c8b80" stroke-width="1.200"/>',
+  coal: '<path d="m3 17 3-7 5-3 6 1 4 7-3 5H6z" fill="#23282a"/><path d="m6 10 5-3 1 5-4 2zM14 13l3-5 4 7z" fill="#59646a"/>',
+  ore: '<path d="m3 18 2-8 6-5 7 3 3 8-4 4H7z" fill="#a0634a"/><path d="m5 10 6-5 1 6-4 3z" fill="#cf9474"/><path d="m14 14 4-6 3 8z" fill="#7a4433"/>',
+  oil: '<path d="M12 2c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z" fill="#1b1613"/><path d="M8.500 15a3.500 3.500 0 0 0 3 3.500" fill="none" stroke="#fff" stroke-width="1.600" stroke-linecap="round"/>',
+  planks: '<g stroke="#8a5a34" stroke-width="1"><path d="m2 9 15-5 5 3L7 12z" fill="#f0cf9c"/><path d="m2 14 15-5 5 3-15 5z" fill="#e2b87e"/><path d="m2 19 15-5 5 3-15 5z" fill="#cf9f62"/></g>',
+  cloth: '<path d="M4 6h13v13H4z" fill="#2673c9"/><path d="M17 6a3 3 0 0 1 0 13z" fill="#174f8f"/><path d="M4 9.500h13M4 15h13" stroke="#fff" stroke-width="1.500"/>',
+  steel: '<path d="m2 16 4-8h12l4 8z" fill="#8fa3ad"/><path d="m6 8 2-3h8l2 3z" fill="#d7e2e7"/><path d="M2 16h20v3H2z" fill="#5d717b"/>',
+  wares: '<path d="M10 3h4v5h-4z" fill="#8a5a34"/><path d="M6 9h12l2 12H4z" fill="#1f8a7a"/><path d="M8.500 9V7.500a3.500 3.500 0 0 1 7 0V9" fill="none" stroke="#0f4f46" stroke-width="1.600"/><path d="M8 14h8" stroke="#fff" stroke-width="1.600"/>',
+  arms: '<path d="M4 18 18 4l2.500 2.500L7 20z" fill="#5d717b"/><path d="m4 18 3 2-3 2-2-2z" fill="#8a5a34"/><path d="M20 18 6 4 3.500 6.500 17 20z" fill="#8fa3ad"/><path d="m20 18-3 2 3 2 2-2z" fill="#8a5a34"/>',
+};
+const ico = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const TABS = [['map', 'Map', 'M12 2 3 7v10l9 5 9-5V7zm0 3 6 3.300v7.400L12 19l-6-3.300V8.300z'], ['works', 'Works', 'M3 21V10l5 3v-3l5 3V3h4v8h4v10z'], ['trade', 'Trade', 'M3 17h18l-2 4H5zM11 3h2v12h-2zM14 4l6 10h-6zM10 6v8H5z'],
+  ['powers', 'Powers', 'M5 2h2v20H5zM8 3h11l-3 4 3 4H8z'], ['army', 'Army', 'M12 2 4 5v6c0 5 3.500 9 8 11 4.500-2 8-6 8-11V5zm0 4 1.500 3.200 3.500.4-2.600 2.300.7 3.500-3.100-1.700-3.100 1.700.7-3.500L7 9.600l3.500-.4z'], ['labs', 'Patents', 'M9 2h6v2h-1v5l6 11a1.500 1.500 0 0 1-1.300 2H5.300A1.500 1.500 0 0 1 4 20L10 9V4H9z']];
+
+// ---- small helpers ----
+const me = () => S.nations[0];
+const nm = n => esc(n.name);
+const dot = n => `<span class="dot" style="background:${n.color}"></span>`;
+const costLine = c => esc(costText(c));
+function button(act, label, cost, block, cls = '') {
+  const lack = cost ? short(me(), cost) : [];
+  const why = block || (lack.length ? 'Short of ' + lack.map(k => LABEL[k].toLowerCase()).join(', ') + '. Costs ' + costText(cost) : '');
+  return `<button class="act ${cls}" data-act="${act}" ${why ? 'disabled' : ''}>${label}${why || cost ? `<small>${esc(why || costText(cost))}</small>` : ''}</button>`;
+}
+const stepper = (act, shown, down, up, label) => `<div class="step"><button data-act="${act}:-1" ${down ? '' : 'disabled'} aria-label="Less ${label}">−</button><b>${shown}</b><button data-act="${act}:1" ${up ? '' : 'disabled'} aria-label="More ${label}">+</button></div>`;
+const bar = (v, max, color) => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, 100 * v / max))}%;background:${color}"></i></div>`;
+
+// A measured bar: solid is in use, striped is wanted but held back, empty is spare. Small counts show one block each.
+function gauge(on, held, spare, label, color = '') {
+  const all = on + held + spare, cells = all <= 16, bit = (k, c) => cells ? `<i class="${c}"></i>`.repeat(k) : k ? `<i class="${c}" style="flex:${k}"></i>` : '';
+  return `<div class="gauge ${cells ? 'cells' : ''}" role="img" aria-label="${esc(label)}" ${color ? `style="--on:${color}"` : ''}>${bit(on, 'on')}${bit(held, 'held')}${bit(spare, '')}</div>`;
+}
+
+// ---- sound: a few synthesised notes, no audio files ----
+let ac = null;
+function note(list, type = 'triangle') {
+  if (!sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    for (const [f, at, len, vol] of list) { const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.02); v.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len + 0.05); }
+  } catch { /* no sound is fine */ }
+}
+const chime = { build: () => note([[392, 0, 0.12], [587, 0.07, 0.16]]), year: () => note([[523, 0, 0.35, 0.05], [659, 0, 0.35, 0.05], [523, 0.4, 0.6, 0.05], [659, 0.4, 0.6, 0.05]], 'sine'),
+  win: () => note([[392, 0, 0.2], [523, 0.15, 0.2], [659, 0.3, 0.4]]), lose: () => note([[220, 0, 0.3], [165, 0.2, 0.5]]) };
+
+// ---- saving ----
+function save() { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { /* private window: play on without a save */ } }
+// A save code may come from someone else, so every text in it is checked after decoding: a code can spell "<" as \u003c.
+const plain = (v, k) => typeof v === 'string' ? (['name', 'text', 't', 'why'].includes(k) ? !/[<>]/.test(v) : /^#?\w*$/.test(v)) : !v || typeof v !== 'object' || Object.entries(v).every(([i, x]) => plain(x, Array.isArray(v) ? k : i));
+function readSave(text) {
+  const d = JSON.parse(text);
+  if (!d || d.v !== 1 || !Array.isArray(d.tiles) || d.nations?.length !== 10 || !plain(d, '')) throw new Error('Not a Brass Meridian save');
+  return d;
+}
+const stored = () => { try { return readSave(localStorage.getItem(SAVE)); } catch { return null; } };
+
+// ---- how to get more of something ----
+// Every district that could send more of good r, best gain first, with what it costs.
+function sources(r) {
+  const n = me(), now = supply(S, n)[r], list = [];
+  const gain = (t, k, v) => { const was = t[k]; t[k] = v; const g = supply(S, n)[r] - now; t[k] = was; return g; };
+  for (const t of S.tiles) if (t.own === 0 && t.r === r) {
+    const better = t.lvl < 3 ? gain(t, 'lvl', t.lvl + 1) : 0, rail = t.rail ? 0 : gain(t, 'rail', true);
+    if (better > 0) list.push({ act: 'improve:' + t.i, label: `Improve ${t.name}`, plus: better, cost: COST.improve(t, n), block: '' });
+    if (rail > 0) list.push({ act: 'rail:' + t.i, label: `Lay rail to ${t.name}`, plus: rail, cost: COST.rail(), block: '' });
+    if (!t.rail && !railOpen(S, n, t) && delivery(S, n, t) === 'none') list.push({ act: '', label: t.name, plus: yieldOf(n, t), cost: COST.rail(), block: 'Too far: first lay rail to a district next to it' });
+  }
+  return list.sort((a, b) => !!a.block - !!b.block || b.plus / (b.cost.coin || 1) - a.plus / (a.cost.coin || 1));
+}
+const BOOST = { grain: ['plough', 'rotation', 'tractors'], timber: ['forestry'], wool: ['forestry'], coal: ['pumps'], ore: ['pumps'], oil: ['drill', 'aerial'], planks: ['saws'], cloth: ['looms'], steel: ['blast'], wares: ['lines'], arms: [] };
+function more(g) {
+  const n = me(), raw = RAW.includes(g), low = LABEL[g].toLowerCase(), q = n.trade[g], room = ALL.reduce((s, x) => s + Math.abs(n.trade[x]), 0) < holds(n);
+  let ways;
+  if (raw) {
+    const got = hauled(S, n)[g], all = supply(S, n)[g];
+    ways = `<p class="note">${got} arrive each year. You hold ${n.stock[g]}.${got < all ? ` Another ${all - got} wait because your engines are full.` : ''}</p>` + (got < all ? `<div class="acts">${button('engine', 'Build an engine', COST.engine(n))}</div>` : '')
+      + `<h3>From your land</h3><div class="acts">${sources(g).slice(0, 6).map(o => button(o.act, `${esc(o.label)}: +${o.plus} a year`, o.cost, o.block)).join('') || `<p>${g === 'oil' && !has(n, 'drill') ? 'Oil needs the deep drilling patent.' : `None of your districts can send more ${low}.`}</p>`}</div>`;
+  } else {
+    const m = MILLS[g], run = runMills(n), lack = Object.keys(m.use).filter(k => n.stock[k] < m.use[k] * n.mills[g]);
+    ways = `<p class="note">You hold ${n.stock[g]}. The ${m.name.toLowerCase()} will run ${run.runs[g]} of ${n.mills[g]} times this year.</p><h3>From your mills</h3><div class="acts">${lack.map(k => `<button class="act" data-act="more:${k}">Get more ${LABEL[k].toLowerCase()}<small>The ${m.name.toLowerCase()} is short of it</small></button>`).join('')}${n.mills[g] < MILL_MAX ? button('mill:' + g, `Expand the ${m.name.toLowerCase()}`, COST.mill(n, g), '', lack.length ? 'plain' : '') : ''}${button('crew', 'Hire a crew', COST.crew(), n.crews >= housing(S, n) ? 'No housing left' : '', 'plain')}</div>`;
+  }
+  const next = BOOST[g].filter(p => !has(n, p)), friends = frees(S).filter(f => { const t = tilesOf(S, f).find(x => x.r); return t && t.r === g; });
+  modal(`<header><h2>${ico(g)} More ${low}</h2><button class="x" data-act="shut" aria-label="Close">×</button></header>${ways}<h3>From the market</h3><div class="row"><div><b>${Math.round(S.market[g].p)} coin each</b><small>${Math.floor(S.market[g].pool)} for sale. ${room || q ? 'Arrives when the year ends.' : 'Your ships are full: free a cargo in Trade first.'}</small></div>${stepper('order:' + g, q > 0 ? `buy ${q}` : q < 0 ? `sell ${-q}` : '0', q > 0 || (n.stock[g] > -q && room), q < 0 || room, LABEL[g])}</div>${next.length ? `<h3>From the laboratory</h3><p class="small">${next.map(p => `<b>${PATENTS[p].name}</b>: ${PATENTS[p].gain.toLowerCase()}.`).join('<br>')}</p>` : ''}${friends.length ? `<h3>From friends</h3><p class="small">An accord with ${friends.map(nm).join(' or ')} brings 2 ${low} a year.</p>` : ''}`);
+  moreOf = g;
+}
+
+// ---- the adviser: one line on what matters most right now ----
+function advice() {
+  const n = me(), got = hauled(S, n), sup = supply(S, n), total = RAW.reduce((s, r) => s + sup[r], 0), eat = appetite(n), run = runMills(n);
+  if (n.stock.grain + got.grain + Math.max(0, n.trade.grain) < eat) return ['trade', `Your people eat ${eat} grain a year and will fall short. Buy grain in Trade, or improve a farm.`];
+  if (!n.goal && openPatents(n).length) return ['labs', 'The laboratory is idle. Choose a patent to work on.'];
+  if (total > haulCap(n)) return ['works:rail', `Your districts offer ${total} loads but engines can haul ${haulCap(n)}. Build an engine.`];
+  if (n.hungry) return ['works:mills', 'Half your crews are too hungry to work this year.'];
+  const threat = greats(S).filter(x => x.id && !S.pacts[key(0, x.id)] && might(x) > might(n) * 1.8 + 3).sort((a, b) => might(b) - might(a))[0];
+  if (threat && S.year >= 1834) return ['army', `${threat.name}’s army is far stronger than yours. Raise regiments, or win a peace pact in Powers.`];
+  if (n.favour === null && frees(S).length) return ['powers', 'Pick a favoured free state: goods you sell will win its goodwill.'];
+  if (ALL.every(g => !n.trade[g])) return ['trade', `Your ${n.ships} ships are sitting empty. Set some orders, or tap Suggest.`];
+  if (MILL_KEYS.reduce((s, g) => s + n.target[g], 0) > n.crews) return ['works:mills', 'You have more mill work than crews. Hire a crew or cut a target.'];
+  // Which raw good holds the mills back most, and is there anything to be done about it today?
+  const need = wants(S, n), tight = RAW.filter(r => r !== 'oil' && need[r] > sup[r]).sort((a, b) => (sup[a] + n.stock[a] * 0.3) / need[a] - (sup[b] + n.stock[b] * 0.3) / need[b]).find(r => sources(r).some(o => !o.block && !short(n, o.cost).length));
+  if (tight) return ['more:' + tight, `${LABEL[tight]} is holding your mills back. Tap to see how to get more.`];
+  if (run.idle > 1) return ['works:mills', `${run.idle} crews have nothing to do. Raise a mill target or expand a mill.`];
+  return ['powers', `Next Grand Exposition: ${EXPOS.find(y => y > S.year) || LAST_YEAR}. The best in each field wins a medal worth 12 prestige.`];
+}
+
+// ---- drawing the screen ----
+const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+let asked = false, drawnAt = 0;
+function drawMap() { refresh(); frame(); }
+function frame() { if (!asked) { asked = true; requestAnimationFrame(tick); } }
+function tick(now) {
+  asked = false;
+  if (!S || tab !== 'map' || document.hidden || !$('title').hidden) return;
+  if (now - drawnAt < 30 && !fingers.size) return frame();       // about 30 pictures a second is plenty, and kinder to the battery
+  drawnAt = now;
+  const c = $('map'), w = c.clientWidth, h = c.clientHeight, d = Math.min(2.5, window.devicePixelRatio || 1);
+  if (!w || !h) return;
+  if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  const out = paint(c.getContext('2d'), S, w, h, d, view, sel, $('sheet').hidden ? 0 : $('sheet').offsetHeight, calm?.matches ? 0.4 : now / 1000);
+  L = out.L;
+  if (!out.settled || (!calm?.matches && $('modal').hidden)) frame();
+}
+document.addEventListener('visibilitychange', frame);
+function render() {
+  if (!S) return;
+  const n = me(), net = hauled(S, n).grain - appetite(n), used = RAW.reduce((s, r) => s + hauled(S, n)[r], 0);
+  $('top').innerHTML = `<button class="year" data-act="menu" aria-label="Menu, year ${S.year}">${S.year} ≡</button><div class="stats"><span title="Coin">${ico('coin')}${n.coin}</span><span class="${n.stock.grain + net < 0 ? 'bad' : ''}" title="Grain in store and yearly change">${ico('grain')}${n.stock.grain} (${net >= 0 ? '+' : '−'}${Math.abs(net)})</span><span title="Loads hauled">${ico('haul')}${used}/${haulCap(n)}</span></div><button class="go" data-act="end">End year</button>`;
+  const tip = advice(); $('hint').textContent = tip[1]; $('hint').dataset.act = 'hint:' + tip[0];
+  $('tabs').innerHTML = TABS.map(([k, t, d]) => `<button data-act="tab:${k}" class="${k === tab ? 'on' : ''}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${d}"/></svg>${t}</button>`).join('');
+  const p = $('panel'), top = p.scrollTop;
+  p.hidden = tab === 'map';
+  $('zoom').hidden = tab !== 'map';
+  if (tab !== 'map') { p.innerHTML = PANEL[tab](n); p.scrollTop = top; }
+  const s = $('sheet'), was = s.scrollTop;
+  s.hidden = tab !== 'map' || sel < 0;
+  if (!s.hidden) { const old = s.querySelector('.place')?.getAttribute('src'), before = s.dataset.tile; s.innerHTML = sheet(n, S.tiles[sel]); s.scrollTop = was; s.dataset.tile = sel; const pic = s.querySelector('.place'); if (old && before === String(sel) && pic.getAttribute('src') !== old) { pic.parentNode.style.backgroundImage = `url(${old})`; pic.classList.add('grown'); } ahead(); }
+  drawMap();
+}
+
+const PLACE = { grain: ['Smallholding', 'Farm', 'Large farm', 'Steam-powered estate'], timber: ['Wild forest', 'Logging camp', 'Sawmill', 'Timber works'], wool: ['Open pasture', 'Sheep farm', 'Shearing station', 'Wool works'], coal: ['Bare coal hills', 'Drift mine', 'Pithead', 'Colliery'], ore: ['Bare mountains', 'Prospect mine', 'Iron mine', 'Ironworks'], oil: ['Oil seep', 'First well', 'Oil field', 'Refinery'], city: ['Market town', 'Capital', 'Growing capital', 'Great capital'] };
+function sheet(n, t) {
+  const o = S.nations[t.own], see = t.r ? [t.r, t.lvl] : ['city', cityLevel(o)], head = (title, sub) => `<div class="view">${closeUp(...see, PLACE[see[0]][see[1]])}<span>${PLACE[see[0]][see[1]]}</span></div><header><div><h2>${title}</h2><p class="note">${sub}</p></div><button class="x" data-act="close" aria-label="Close">×</button></header>`;
+  const kind = t.r ? LAND[t.r] : 'Capital';
+  if (o === n) {
+    if (t.i === n.cap) return head(esc(t.name), 'Your capital. Brings 3 grain and 1 timber a year, and rails start here.') + `<div class="acts">${t.fort < 2 ? button('fort:' + t.i, t.fort ? 'Strengthen fort' : 'Build fort', COST.fort(t)) : '<p>Fort at full strength.</p>'}</div>`;
+    const how = delivery(S, n, t), y = yieldOf(n, t), dry = t.r === 'oil' && !has(n, 'drill');
+    const status = dry ? 'Nothing here until you patent deep drilling.' : how === 'rail' ? `Sends ${y} ${LABEL[t.r].toLowerCase()} a year by rail.` : how === 'cart' ? (y > CART ? `Carts bring only ${CART} of its ${y} ${LABEL[t.r].toLowerCase()} a year. Rail would bring all of it.` : `Sends ${y} ${LABEL[t.r].toLowerCase()} a year by cart. Above ${CART} it needs rail.`) : `Yields ${y} ${LABEL[t.r].toLowerCase()}, but no rail reaches it, so none arrives.`;
+    return head(esc(t.name), `${kind}. ${status}`) + '<div class="acts">'
+      + (t.rail ? '' : button('rail:' + t.i, 'Lay rail', COST.rail(), railOpen(S, n, t) ? '' : 'Must touch a district already on your railway'))
+      + (t.lvl < 3 ? button('improve:' + t.i, `Improve to level ${t.lvl + 1}`, COST.improve(t, n), dry ? 'Needs deep drilling' : '') : '<p class="note">Fully improved.</p>')
+      + (t.fort < 2 ? button('fort:' + t.i, t.fort ? 'Strengthen fort' : 'Build fort', COST.fort(t), '', 'plain') : '') + '</div>';
+  }
+  const war = atWar(S, 0, o.id), way = reach(S, n, t);
+  let out = head(esc(t.name), `${dot(o)}${nm(o)}. ${kind}${t.i === o.cap && t.r === null ? '' : `, level ${t.lvl}`}.${t.fort ? ' Fortified.' : ''}${!o.great && o.accord !== null ? ` Under accord with ${nm(S.nations[o.accord])}.` : ''}`);
+  if (!war) return out + `<div class="acts"><button class="act" data-act="tab:powers">Open Powers<small>${o.great ? `Relations ${Math.round(relation(S, 0, o.id))}` : `Goodwill ${Math.round(o.stand[0])}`}</small></button>${button('askwar:' + o.id, 'Declare war', null, '', 'plain')}</div>`;
+  if (!way) return out + '<p>Your army cannot reach this district. It must border your land, or lie on a coast you can sail to.</p>';
+  const free = ready(n);
+  force = force || trim({ ...free }, way.max);
+  const size = UNIT_KEYS.reduce((s, u) => s + force[u], 0), p = Math.round(odds(S, n, t, force) * 100), era = eraOf(n);
+  out += UNIT_KEYS.map(u => `<div class="row"><div class="who">${unitIcon(u, era, n.color)}<div><b>${UNITS[u].names[era]}</b><small>${free[u]} ready</small></div></div>${stepper('force:' + u, force[u], force[u] > 0, force[u] < free[u] && size < way.max, UNITS[u].names[era])}</div>`).join('');
+  return out + `<p class="note">${way.by === 'sea' ? `Landing by sea: your ${n.ships} ships carry ${way.max} regiments.` : 'Regiments you send cannot defend you this year.'}${UNIT_KEYS.every(u => force[u]) ? ' All three arms together: 20% stronger.' : ''}</p>${button('fight:' + t.i, size ? `Attack: ${p}% chance` : 'Attack', null, size ? '' : 'No regiments are ready', 'hot')}`;
+}
+function trim(f, max) { for (let k = UNIT_KEYS.reduce((s, u) => s + f[u], 0) - max; k > 0; k--) f[f.foot ? 'foot' : f.horse ? 'horse' : 'guns']--; return f; }
+
+const plural = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
+const listed = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0] || '';
+const PARTS = { mills: 'Mills', rail: 'Railway', stores: 'Stores', state: 'Treasury' };
+const LEGEND = (a, b, c) => `<p class="legend"><span><i class="on"></i>${a}</span><span><i class="held"></i>${b}</span><span><i></i>${c}</span></p>`;
+const WORKS_PART = {
+  mills(n, run) {
+    const power = hands(n), asked = MILL_KEYS.reduce((s, g) => s + Math.min(n.target[g], n.mills[g]), 0), busy = power - run.idle, lack = run.idle ? 0 : asked - busy;
+    const why = n.hungry ? ` Hunger halves their work, so they can man ${power}.` : power !== n.crews ? ` The dynamo lets them man ${power}.` : '';
+    return BANNER.works(n, run.runs) + `<section><h2>Crews</h2><p class="says">Your orders need <b>${plural(asked, 'crew')}</b>. You have <b>${n.crews}</b>.${why}</p>${gauge(busy, lack, run.idle, `${busy} crews at work, ${lack} more wanted, ${run.idle} free`)}
+      <p class="small ${lack ? 'down' : ''}">${lack ? `${plural(lack, 'run')} will have no crew. Hire, or lower an order.` : run.idle ? `${plural(run.idle, 'crew')} free this year.` : 'Every crew has work.'}</p>
+      <div class="acts">${button('crew', 'Hire a crew', COST.crew(), n.crews >= housing(S, n) ? 'No housing: gain land or patent public schools' : '')}</div><p class="small">Room to house ${housing(S, n)}. Every two crews or regiments eat 1 grain a year.</p></section>
+    <section><h2>Mills</h2><p class="note">Each block is one run a year. A run takes one crew and goods already in store.</p>${LEGEND('Running', 'Ordered, held back', 'Not ordered')}${MILL_KEYS.map(g => {
+      const m = MILLS[g], out = m.boost && has(n, m.boost) ? 2 : 1, k = run.runs[g], cap = n.mills[g], ask = Math.min(n.target[g], cap), stop = run.held[g];
+      const says = stop ? `Running ${k} of the ${ask} you ordered: ${listed([...stop.goods.map(i => `not enough ${LABEL[i].toLowerCase()}`), ...(stop.crew ? ['no crew left'] : [])])}.` : !ask ? 'Standing idle.' : k === cap ? 'Running at full capacity.' : `Running all ${k} you ordered. Room for ${cap - k} more.`;
+      return `<div class="row mill"><div><b>${ico(g)} ${m.name}</b><small>${Object.entries(m.use).map(([i, v]) => amount(v, i)).join(' + ')} makes ${amount(out, g)}</small></div>${stepper('target:' + g, `${n.target[g]}<small>ordered</small>`, n.target[g] > 0, n.target[g] < cap, m.name + ' runs')}
+      <div class="wide">${gauge(k, ask - k, cap - ask, `${m.name}: ${k} running, ${ask - k} held back, ${cap - ask} not ordered, capacity ${cap}`)}<p class="small ${stop ? 'down' : ''}">${says}</p>
+      <div class="feeds">${Object.entries(m.use).map(([i, v]) => { const got = run.had[g][i], need = ask * v; return `<button data-act="more:${i}" class="${got < need ? 'lacks' : ''}" aria-label="${LABEL[i]}: needs ${need}, ${got} there. How to get more">${ico(i)}needs ${need}, ${got < n.stock[i] ? `${got} left` : `has ${got}`}</button>`; }).join('')}</div>
+      ${cap < MILL_MAX ? button('mill:' + g, `Expand to ${cap + 1}`, COST.mill(n, g), '', 'plain') : '<p class="small">As big as it can get.</p>'}</div></div>`; }).join('')}</section>`;
+  },
+  rail(n, run, got, sup) {
+    const offer = RAW.reduce((s, r) => s + sup[r], 0), carry = RAW.reduce((s, r) => s + got[r], 0), room = haulCap(n), stay = offer - carry;
+    return `<section><h2>Railway</h2><p class="says">Your districts offer <b>${plural(offer, 'load')}</b>. Your ${plural(n.engines, 'engine')} can haul <b>${room}</b>.</p>${gauge(carry, stay, room - carry, `${carry} loads hauled, ${stay} left behind, room for ${room - carry} more`)}${LEGEND('Hauled', 'Left behind', 'Room to spare')}
+      <p class="small ${stay ? 'down' : ''}">${stay ? `${plural(stay, 'load')} will stay behind this year. Build an engine, or mark what matters most as urgent.` : room > carry ? `Everything arrives, with room for ${room - carry} more.` : 'Everything arrives, and the engines are full.'}</p>
+      <div class="acts">${button('engine', `Build an engine: +${haulCap({ ...n, engines: 1 })} loads`, COST.engine(n))}</div></section>
+    <section><h2>What rides</h2><p class="note">Urgent goods load first, then normal, then last. What arrives this year can be milled next year.</p>${RAW.filter(r => sup[r]).map(r => { const to = MILL_KEYS.filter(g => MILLS[g].use[r]).map(g => MILLS[g].name), wait = sup[r] - got[r]; return `<div class="row"><div><b>${ico(r)} ${LABEL[r]}</b><small>${r === 'grain' ? 'Feeds your people' : to.length ? 'For the ' + listed(to) : 'For engines and the army of the motor age'}</small></div><button class="act plain ${n.haul[r] === 2 ? 'on' : ''}" data-act="haul:${r}" aria-label="${LABEL[r]} loads: ${['last', 'normal', 'urgent'][n.haul[r]]}. Change">${['Last', 'Normal', 'Urgent'][n.haul[r]]}</button><div class="wide">${gauge(got[r], wait, 0, `${LABEL[r]}: ${got[r]} of ${sup[r]} loads hauled`)}<p class="small ${wait ? 'down' : ''}">${wait ? `${got[r]} of ${sup[r]} arrive, ${wait} stay behind.` : `All ${sup[r]} arrive.`}</p></div></div>`; }).join('')}</section>`;
+  },
+  stores(n, run, got) {
+    const change = g => (got[g] || 0) + (run.made[g] || 0) - run.used[g] - (g === 'grain' ? appetite(n) : 0);
+    return `<section><h2>In store</h2><p class="note">Tap any good to see how to get more of it. Small figures show this year’s change, before trade.</p><div class="stock">${ALL.map(g => { const d = change(g); return `<button data-act="more:${g}" aria-label="${LABEL[g]}, ${n.stock[g]} in store. How to get more">${LABEL[g]}<b>${ico(g)}${n.stock[g]}</b><span class="${d < 0 ? 'down' : 'up'}">${d > 0 ? '+' + d : d < 0 ? '−' + -d : '±0'}</span></button>`; }).join('')}</div></section>`;
+  },
+  state(n) {
+    const inn = taxes(S, n), out = upkeep(n);
+    return `<section><h2>Treasury</h2><p class="says">You hold <b>${n.coin} coin</b>.</p><p class="note">Taxes bring ${inn} a year. Upkeep of army, ships, engines and mills costs ${out}. Before trade, that is ${inn >= out ? `${inn - out} to the good` : `${out - inn} short`}.</p></section>
+    <section><h2>Great works</h2><p class="note">${n.works ? `Built: ${WORKS.slice(0, n.works).join(', ')}. ` : ''}Each one is worth 10 prestige for good.</p>${n.works < WORKS.length ? button('work', WORKS[n.works], COST.work(n)) : '<p>All eight stand complete.</p>'}</section>`;
+  },
+};
+const PANEL = {
+  works(n) {
+    const run = runMills(n), got = hauled(S, n), sup = supply(S, n), alert = { mills: MILL_KEYS.some(g => run.held[g]), rail: RAW.some(r => got[r] < sup[r]) };
+    return `<nav class="parts" aria-label="Parts of the Works">${Object.entries(PARTS).map(([k, t]) => `<button data-act="tab:works:${k}" class="${k === part ? 'on' : ''}" ${k === part ? 'aria-current="page"' : ''}>${t}${alert[k] ? '<i role="img" aria-label="needs attention"></i>' : ''}</button>`).join('')}</nav>${WORKS_PART[part](n, run, got, sup)}`;
+  },
+  trade(n) {
+    const used = ALL.reduce((s, g) => s + Math.abs(n.trade[g]), 0), cap = holds(n), fav = S.nations[n.favour];
+    return BANNER.trade(n, S.year >= 1865) + `<section><h2>Market orders</h2><p class="note">${used} of ${cap} cargoes used. Orders are filled when the year ends, if the market has buyers and stock.${fav && !fav.out ? ` Sales win goodwill in ${nm(fav)}, which craves ${LABEL[fav.craves].toLowerCase()}.` : ''}</p>${bar(used, cap, '#17555b')}<div class="acts"><button class="act" data-act="suggest">Suggest orders</button><button class="act plain ${n.autoTrade ? 'on' : ''}" data-act="autotrade" aria-pressed="${!!n.autoTrade}">${n.autoTrade ? 'Clerks trade for you: on' : 'Let clerks trade every year'}</button><button class="act plain" data-act="cleartrade">Clear</button></div></section>
+    <section>${ALL.map(g => { const m = S.market[g], q = n.trade[g], up = m.p > m.last + 0.5, dn = m.p < m.last - 0.5; return `<div class="row"><div><b>${ico(g)} ${LABEL[g]}, ${Math.round(m.p)} coin</b><small>${up ? '<span class="up">Rising.</span> ' : dn ? '<span class="down">Falling.</span> ' : ''}You hold ${n.stock[g]}. ${Math.floor(m.pool)} for sale.</small></div>${stepper('order:' + g, q > 0 ? `buy ${q}` : q < 0 ? `sell ${-q}` : '0', q > 0 || (n.stock[g] > -q && used < cap), q < 0 || used < cap, LABEL[g])}</div>`; }).join('')}</section>
+    <section><h2>Merchant fleet</h2><p class="note">${n.ships} ships carry ${cap} cargoes a year, and can land ${n.ships} regiments on a hostile coast.</p>${button('ship', 'Build a ship', COST.ship())}</section>`;
+  },
+  powers(n) {
+    const board = greats(S).map(x => [x, prestige(S, x)]).sort((a, b) => b[1].total - a[1].total), max = board[0][1].total, mine = prestige(S, n);
+    return `<section><h2>Prestige</h2><p class="note">Most prestige in ${LAST_YEAR} wins. So does holding three fifths of the continent.</p><div class="bars">${board.map(([x, p]) => `<span>${dot(x)}${nm(x)}</span>${bar(p.total, max, x.color)}<b>${p.total}</b>`).join('')}</div><p class="small" style="margin-top:8px">Yours: industry ${mine.industry}, commerce ${mine.commerce}, invention ${mine.invention}, influence ${mine.influence}, might ${mine.might}, great works ${mine.works}, medals ${mine.medals}.</p></section>
+    <section><h2>Free states</h2><p class="note">At 60 goodwill sign an accord for a yearly gift of goods. Hold it 25 years, reach 90, and the state can join you.</p>${frees(S).map(f => { const war = atWar(S, 0, f.id), wealth = tilesOf(S, f).find(t => t.r); return `<div class="row"><div><h3>${dot(f)}${nm(f)}</h3><small>Craves ${LABEL[f.craves].toLowerCase()}. ${f.accord === null ? 'No accord.' : `Accord with ${f.accord === 0 ? 'you' : nm(S.nations[f.accord])}${f.accord === 0 && wealth ? ', sending 2 ' + LABEL[wealth.r].toLowerCase() : ''}.`} Garrison ${Math.round(f.garrison)}.</small></div>${war ? '<b class="down">At war</b>' : `<button class="act plain ${n.favour === f.id ? 'on' : ''}" data-act="favour:${f.id}" aria-pressed="${n.favour === f.id}">${n.favour === f.id ? 'Favoured' : 'Favour'}</button>`}<div class="wide bars">${greats(S).map(x => `<span class="small">${nm(x)}</span>${bar(f.stand[x.id], 100, x.color)}<span class="small">${Math.round(f.stand[x.id])}</span>`).join('')}</div><div class="wide acts">${war ? button('peace:' + f.id, 'Offer peace') : button('gift:' + f.id, 'Send gift', { coin: 100 }, n.gifted[f.id] === S.year ? 'One gift a year' : '', 'plain') + (f.accord === 0 ? button('unite:' + f.id, 'Invite to join', null, uniteBlock(S, n, f)) : button('accord:' + f.id, 'Sign accord', null, accordBlock(S, n, f))) + button('askwar:' + f.id, 'Declare war', null, '', 'plain')}</div></div>`; }).join('') || '<p>None remain.</p>'}</section>
+    <section><h2>Rivals</h2>${greats(S).filter(x => x.id).map(x => { const war = atWar(S, 0, x.id), k = might(x) / Math.max(1, might(n)); return `<div class="row"><div class="wide"><h3>${dot(x)}${nm(x)}</h3><small>“${esc(RIVALS[x.temper].motto)}” Relations ${Math.round(relation(S, 0, x.id))}. Army ${k > 1.3 ? 'stronger than yours' : k < 0.75 ? 'weaker than yours' : 'about equal to yours'}. ${x.patents.length} patents.${S.pacts[key(0, x.id)] ? ' <b>Peace pact.</b>' : ''}${war ? ' <b class="down">At war with you.</b>' : ''}</small></div><div class="wide acts">${war ? button('peace:' + x.id, 'Offer peace') : button('gift:' + x.id, 'Send gift', { coin: 100 }, n.gifted[x.id] === S.year ? 'One gift a year' : '', 'plain') + button('pact:' + x.id, 'Peace pact', null, pactBlock(S, n, x)) + button('askwar:' + x.id, 'Declare war', null, '', 'plain')}</div></div>`; }).join('') || '<p>You stand alone.</p>'}</section>`;
+  },
+  army(n) {
+    const era = eraOf(n), free = ready(n), foes = S.nations.filter(x => x.id && !x.out && atWar(S, 0, x.id));
+    return BANNER.army(n, era) + `<section><h2>Regiments</h2><p class="note">${regiments(n)} regiments, costing ${4 + 4 * era} coin each a year. They fight for themselves: you choose the target and the force. Regiments kept home defend you.</p>${UNIT_KEYS.map(u => `<div class="row"><div class="who">${unitIcon(u, era, n.color)}<div><b>${UNITS[u].names[era]}: ${n.army[u]}</b><small>${free[u]} ready this year. ${{ foot: 'Best at holding ground.', horse: 'Quick to attack, weak in defence.', guns: 'Hits hardest and batters forts.' }[u]}</small></div></div>${button('unit:' + u, 'Raise', COST.unit(n, u))}</div>`).join('')}</section>
+    <section><h2>Strength</h2><div class="bars">${greats(S).map(x => `<span>${dot(x)}${nm(x)}</span>${bar(might(x), Math.max(...greats(S).map(might), 1), x.color)}<b>${Math.round(might(x))}</b>`).join('')}</div></section>
+    <section><h2>Wars</h2>${foes.map(x => `<p>${dot(x)}${nm(x)}, since ${S.wars[key(0, x.id)].from}. Tap one of its districts on the map to attack.</p>`).join('') || '<p>You are at peace. Declare war from Powers, or by tapping a foreign district.</p>'}</section>`;
+  },
+  labs(n) {
+    const open = openPatents(n);
+    return BANNER.labs(n) + `<section><h2>Laboratory</h2><p class="note">${n.goal ? `Working on ${PATENTS[n.goal].name.toLowerCase()}: ${Math.floor(n.pts)} of ${PATENTS[n.goal].cost}.` : 'Choose a patent below to begin.'}</p>${n.goal ? bar(n.pts, PATENTS[n.goal].cost, '#d23420') : ''}<div class="acts">${FUND.map((f, k) => `<button class="act plain ${n.fund === k ? 'on' : ''}" data-act="fund:${k}" aria-pressed="${n.fund === k}">${f.name}<small style="color:inherit">${f.coin} coin${f.pts ? n.goal ? (y => `, about ${y} year${y > 1 ? 's' : ''}`)(Math.max(1, Math.ceil((PATENTS[n.goal].cost - n.pts) / (f.pts * (has(n, 'schools') ? 1.25 : 1))))) : `, ${f.pts} research` : ''}</small></button>`).join('')}</div></section>
+    <section><h2>Patents</h2>${PATENT_KEYS.slice().sort((a, b) => (has(n, a) - has(n, b)) || (open.includes(b) - open.includes(a)) || PATENTS[a].cost - PATENTS[b].cost).map(p => { const x = PATENTS[p], got = has(n, p), can = open.includes(p); return `<div class="row"><div><b>${x.name}</b><small>${x.gain}.${got || can ? '' : ' Needs ' + x.need.filter(q => !has(n, q)).map(q => PATENTS[q].name.toLowerCase()).join(' and ') + '.'}</small></div>${got ? '<b class="up">Held</b>' : can ? `<button class="act ${n.goal === p ? 'on' : ''}" data-act="goal:${p}">${n.goal === p ? 'Working' : 'Start'}<small style="color:inherit">${x.cost} research</small></button>` : `<span class="small">${x.cost} research</span>`}</div>`; }).join('')}</section>`;
+  },
+};
+
+// ---- dialogs ----
+function modal(html) { moreOf = null; $('modal').innerHTML = `<div class="dlg" role="dialog" aria-modal="true">${html}</div>`; $('modal').hidden = false; $('modal').querySelector('button')?.focus({ preventScroll: true }); }
+const shut = () => { $('modal').hidden = true; moreOf = null; frame(); };
+let toastTimer;
+function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3800); }
+function clash(b) {
+  const a = S.nations[b.by], d = S.nations[b.on];
+  return `<div class="clash">${b.force ? battle(b, a, d) : ''}<b>${nm(a)} ${b.win ? 'takes' : 'is thrown back at'} ${esc(b.name)}${b.win && b.end === 'capital' ? ', the capital' : ''}</b><p class="small">${b.way === 'sea' ? 'Landed by sea. ' : ''}The odds were ${Math.round(b.p * 100)}%. ${nm(a)} lost ${b.lostA}, ${nm(d)} lost ${b.lostD}.</p></div>`;
+}
+function dispatch() {
+  const r = S.report, mine = r.battles.filter(b => b.on === 0), big = r.news.filter(x => x.big), other = r.news.filter(x => !x.big), n = me();
+  const deal = r.trade, moved = deal ? ALL.filter(g => deal.sold[g] || deal.bought[g]).map(g => deal.sold[g] ? `sold ${amount(deal.sold[g], g)}` : `bought ${amount(deal.bought[g], g)}`) : [];
+  const line = `${r.year}: treasury ${r.coin >= 0 ? 'up' : 'down'} ${Math.abs(r.coin)} coin${moved.length ? '; ' + moved.join(', ') : ', no trade'}.`;
+  if (S.over) return ending();
+  if (!big.length && !mine.length && !S.offers.length) return toast(line);
+  modal(`<header><h2>Dispatch, ${r.year}</h2></header>${mine.map(clash).join('')}${big.length ? `<ul>${big.map(x => `<li>${esc(x.text)}</li>`).join('')}</ul>` : ''}${S.offers.map(o => `<div class="clash"><b>${nm(S.nations[o.from])} asks for peace.</b><div><button class="act" data-act="truce:${o.from}">Accept peace</button></div></div>`).join('')}<p class="note" style="margin-top:12px">${esc(line)}</p>${other.length ? `<details><summary>Elsewhere</summary><ul class="small">${other.map(x => `<li>${esc(x.text)}</li>`).join('')}</ul></details>` : ''}<button class="go" data-act="shut">Go to ${S.year}</button>`);
+}
+function ending() {
+  const board = S.nations.filter(n => n.great).map(x => [x, prestige(S, x).total]).sort((a, b) => b[1] - a[1]);
+  (S.over.win ? chime.win : chime.lose)();
+  modal(`<h2>${S.over.win ? 'The century is yours' : 'The century belongs to another'}</h2><p>${esc(S.over.why)}</p><h3>Final prestige</h3><div class="bars">${board.map(([x, p]) => `<span>${dot(x)}${nm(x)}</span>${bar(x.out ? 0 : p, Math.max(1, board[0][1]), x.color)}<b>${x.out ? 'fallen' : p}</b>`).join('')}</div><button class="go" data-act="home">Play again</button> <button class="act plain" data-act="shut">Look at the map</button>`);
+}
+const HOWTO = `<p>You lead one of four nations on a new continent. One turn is one year. The century ends in ${LAST_YEAR}.</p>
+<h3>Bring goods home</h3><p>Each district yields one raw material. Districts beside your capital send up to 2 loads by cart. Farther ones send nothing without rail. Rail brings everything, but must connect back to the capital. Engines limit the total you can haul.</p>
+<h3>Turn them into money</h3><p>Mills turn raw goods into planks, cloth, steel, wares and arms. Each run needs one crew, and goods already in store. Wares sell best. Planks and steel build everything else, so do not sell them all.</p>
+<h3>Win friends, or land</h3><p>Sell to a favoured free state and send gifts. Goodwill leads to an accord, then a union. War is quicker, but it frightens everyone else, and an ally may come to the state’s defence.</p>
+<h3>Reading the map</h3><p>The dots under a district show its level: white goes by rail, yellow by cart, dark means nothing arrives. In Works, under Stores, tap any good to see how to get more. Drag to move, pinch to zoom.</p>`;
+function menu() {
+  modal(`<header><h2>${nm(me())}, ${S.year}</h2><button class="x" data-act="shut" aria-label="Close">×</button></header><p class="note">Map ${S.seed}, ${LEVELS[S.level].name.toLowerCase()} rivals. Saved after every move on this device.</p><div class="acts"><button class="act" data-act="howto">How to play</button><button class="act" data-act="history">Past news</button><button class="act" data-act="code">Save code</button><button class="act plain" data-act="sound">Sound: ${sound ? 'on' : 'off'}</button><button class="act plain" data-act="home">Title screen</button></div>`);
+}
+
+function titleScreen() {
+  const old = stored(), seed = 1 + Math.floor(Math.random() * 9999);
+  $('title').innerHTML = `<div>${TITLE}
+<form id="start"><h1>Brass Meridian</h1><p>Lay the rails, light the furnaces, and lead your nation from 1820 to 1920.</p>${old && !old.over ? `<button type="button" class="go" data-act="resume">Continue ${esc(old.nations[0].name)}, ${Number(old.year)}</button>` : ''}
+<label for="name">Your nation<input id="name" maxlength="18" value="${old ? esc(old.nations[0].name) : 'Halvorn'}" autocomplete="off"></label><div class="two"><label for="level">Rivals<select id="level">${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}" ${k === 'fair' ? 'selected' : ''}>${v.name}</option>`).join('')}</select></label><label for="seed">Map number<input id="seed" type="number" inputmode="numeric" min="1" max="999999" value="${seed}"></label></div>
+<button class="${old && !old.over ? 'act' : 'go'}">New game</button><button type="button" class="act" data-act="code">Load a save code</button></form></div>`;
+  $('title').hidden = false;
+  $('start').addEventListener('submit', e => {
+    e.preventDefault();
+    const go = () => begin(newGame({ seed: Math.max(1, Math.min(999999, parseInt($('seed').value, 10) || 1)), name: $('name').value.replace(/[<>]/g, '').trim() || 'Halvorn', level: $('level').value, rivals: RIVALS }), true);
+    if (old && !old.over) { pending = go; modal(`<h2>Start again?</h2><p>This replaces your game in ${Number(old.year)}.</p><button class="go" data-act="yes">Start new game</button> <button class="act plain" data-act="shut">Keep it</button>`); } else go();
+  });
+}
+let pending = null;
+function begin(game, fresh) { S = game; tab = 'map'; sel = -1; force = null; view = { zoom: 1, x: 0, y: 0 }; $('title').hidden = true; shut(); save(); render(); if (fresh) modal(`<h2>${nm(me())}, 1820</h2>${HOWTO}<button class="go" data-act="shut">Begin</button>`); }
+
+// ---- every tap lands here ----
+const ACT = {
+  tab(k, p) { tab = k; if (p) part = p; force = null; $('panel').scrollTop = 0; },
+  hint(k, i) { if (k === 'more') return more(i), true; if (k === 'tile') { tab = 'map'; sel = +i; force = null; } else ACT.tab(k, i); },
+  more(g) { more(g); return true; },
+  close() { sel = -1; force = null; }, shut, menu, home() { shut(); titleScreen(); }, resume() { const g = stored(); if (g) begin(g); },
+  yes() { const f = pending; pending = null; shut(); if (f) f(); },
+  zoom(d) { zoomAt(+d > 0 ? 1.5 : 1 / 1.5, $('map').clientWidth / 2, $('map').clientHeight / 2); },
+  howto() { modal(`<h2>How to play</h2>${HOWTO}<button class="go" data-act="shut">Close</button>`); },
+  history() { modal(`<h2>Past news</h2><ul>${S.log.slice().reverse().map(x => `<li><b>${x.y}</b> ${esc(x.t)}</li>`).join('') || '<li>Nothing yet.</li>'}</ul><button class="go" data-act="shut">Close</button>`); },
+  code() { modal(`<h2>Save code</h2><p class="note">Copy this text to move a game to another device, or paste one in and load it.</p><textarea id="codebox" aria-label="Save code" spellcheck="false">${S ? esc(JSON.stringify(S)) : ''}</textarea><p id="codemsg" class="small"></p><button class="go" data-act="loadcode">Load</button> ${S ? '<button class="act" data-act="copycode">Copy</button> ' : ''}<button class="act plain" data-act="shut">Close</button>`); },
+  copycode() { const b = $('codebox'); b.select(); navigator.clipboard?.writeText(b.value).then(() => { $('codemsg').textContent = 'Copied.'; }, () => { $('codemsg').textContent = 'Selected. Use your phone’s Copy.'; }); },
+  loadcode() { try { begin(readSave($('codebox').value.trim())); } catch { $('codemsg').textContent = 'That is not a complete save code.'; } },
+  sound() { sound = !sound; menu(); },
+  end() {
+    if (S.over) return ending();
+    if (me().autoTrade) me().trade = suggestTrade(S, me());
+    endYear(S, planYear); force = null; chime.year();
+    const n = me(); let room = holds(n);            // carry standing orders forward, but only what still fits
+    for (const g of ALL) { const q = n.trade[g], can = Math.min(Math.abs(q), room, q < 0 ? n.stock[g] : 99); n.trade[g] = Math.sign(q) * can; room -= can; }
+    save(); render(); dispatch(); return true;
+  },
+  target(g, d) { const n = me(); n.target[g] = Math.max(0, Math.min(n.mills[g], n.target[g] + +d)); },
+  order(g, d) { me().trade[g] += +d; me().autoTrade = false; }, suggest() { me().trade = suggestTrade(S, me()); }, cleartrade() { for (const g of ALL) me().trade[g] = 0; me().autoTrade = false; },
+  autotrade() { const n = me(); n.autoTrade = !n.autoTrade; if (n.autoTrade) n.trade = suggestTrade(S, n); },
+  haul(r) { me().haul[r] = (me().haul[r] + 1) % 3; }, fund(k) { me().fund = +k; }, goal(p) { me().goal = p; }, favour(i) { me().favour = +i; },
+  gift(i) { if (gift(S, me(), S.nations[i])) chime.build(); }, accord(i) { if (accord(S, me(), S.nations[i])) chime.win(); }, unite(i) { if (unite(S, me(), S.nations[i])) chime.win(); }, pact(i) { if (pact(S, me(), S.nations[i])) chime.win(); },
+  peace(i) { const f = S.nations[i]; if (acceptsPeace(S, f)) { makePeace(S, me(), f); toast(`${f.name} agrees to peace.`); } else toast(`${f.name} refuses for now.`); },
+  truce(i) { makePeace(S, me(), S.nations[i]); S.offers = S.offers.filter(o => o.from !== +i); if (S.offers.length) dispatch(); else shut(); toast(`Peace with ${S.nations[i].name}.`); },
+  askwar(i) { const f = S.nations[i]; pending = () => { declare(S, me(), f); force = null; note([[196, 0, 0.3], [147, 0.25, 0.5]], 'sawtooth'); save(); render(); }; modal(`<h2>War with ${nm(f)}?</h2><p>${f.great ? 'It can strike back at any border or coast.' : `The other free states will lose 10 goodwill towards you.${f.accord !== null && f.accord !== 0 ? ` ${nm(S.nations[f.accord])} will help defend it and will resent you.` : ''}`}${S.pacts[key(0, f.id)] ? ' You would be breaking a peace pact.' : ''}</p><button class="go" data-act="yes">Declare war</button> <button class="act plain" data-act="shut">Hold back</button>`); },
+  force(u, d) { force[u] += +d; },
+  fight(i) { const b = attack(S, me(), S.tiles[i], force); force = null; if (!b) return; (b.win ? chime.win : chime.lose)(); if (S.over) return ending(); modal(`<h2>${b.win ? 'Victory' : 'Repulsed'}</h2>${clash(b)}${b.end === 'surrender' ? `<p>${nm(S.nations[b.on])} surrenders. All its land is yours.</p>` : ''}<button class="go" data-act="shut">Continue</button>`); },
+};
+// The next picture is fetched as soon as a district is opened, so an upgrade changes it at once.
+const ahead = () => { const t = S?.tiles[sel]; if (t && t.r && t.own === 0 && t.lvl < 3) new Image().src = `art/${t.r}-${t.lvl + 1}.webp`; };
+for (const what of ['rail', 'improve', 'fort', 'mill', 'engine', 'ship', 'crew', 'work', 'unit']) ACT[what] = arg => { if (build(S, me(), what, arg)) chime.build(); };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const [name, ...args] = b.dataset.act.split(':');
+  if (ACT[name](...args)) return;
+  if (S && $('title').hidden) { save(); render(); if (moreOf && !$('modal').hidden) { const y = $('modal').firstChild.scrollTop; more(moreOf); $('modal').firstChild.scrollTop = y; } }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) shut(); else if (S) { ACT.close(); render(); } } });
+
+// ---- map gestures ----
+function zoomAt(k, px, py) { const z = Math.max(1, Math.min(4, view.zoom * k)), r = z / view.zoom; view.x = px - (px - view.x) * r; view.y = py - (py - view.y) * r; view.zoom = z; frame(); }
+const fingers = new Map(); let moved = 0, spread0 = 0;
+const canvas = $('map');
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture?.(e.pointerId); if (!fingers.size) moved = 0; fingers.set(e.pointerId, [e.offsetX, e.offsetY]); spread0 = 0; });
+canvas.addEventListener('pointermove', e => {
+  const p = fingers.get(e.pointerId); if (!p) return;
+  const dx = e.offsetX - p[0], dy = e.offsetY - p[1]; moved += Math.abs(dx) + Math.abs(dy); fingers.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (fingers.size === 1) { if (moved > 8) { view.x += dx; view.y += dy; frame(); } }
+  else { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (spread0) zoomAt(d / spread0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); spread0 = d; moved = 99; }
+});
+const lift = e => { const had = fingers.delete(e.pointerId); spread0 = 0; if (e.type === 'pointerup' && had && !fingers.size && moved <= 8 && S && L) { const t = S.tiles[tileAt(L, e.offsetX, e.offsetY)]; force = null; sel = t && t.own >= 0 && t.i !== sel ? t.i : -1; $('sheet').scrollTop = 0; render(); } };
+canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
+canvas.addEventListener('keydown', e => { const k = { ArrowRight: 0, ArrowDown: 1, ArrowLeft: 3, ArrowUp: 5 }[e.key]; if (k === undefined || !S) return; e.preventDefault(); const from = sel < 0 ? me().cap : sel, to = sides(from)[k]; if (sel < 0) sel = from; else if (to >= 0 && S.tiles[to].own >= 0) sel = to; force = null; render(); });
+loadPictures(() => { if (S) drawMap(); });
+const watch = new ResizeObserver(drawMap); watch.observe($('stage'));
+
+// A new version of the page can hand its game straight to the next one.
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => (S ? { save: S } : {}));
+const boot = d => { let g = null; try { g = readSave(JSON.stringify(d.save)); } catch { /* nothing handed over */ } if (g) begin(g); else titleScreen(); };
+if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+})();
+</script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>
