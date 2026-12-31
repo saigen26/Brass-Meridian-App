@@ -28,6 +28,7 @@ p{margin:0}
 .go:active{transform:translateY(2px);box-shadow:0 1px 0 #8d1f10}
 #hint{display:block;width:100%;text-align:left;border:0;background:var(--gold);padding:8px 12px;min-height:40px;font-size:14px;line-height:1.3}
 #stage{flex:1;position:relative;overflow:hidden;min-height:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;background:linear-gradient(170deg,#2a93a0,#1b7484 55%,#125468)}
 #map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #zoom{position:absolute;right:8px;top:8px;display:grid;gap:6px}
 #zoom button{width:44px;height:44px;border:0;border-radius:8px;background:var(--paper);font:700 22px/1 var(--head);box-shadow:0 2px 0 rgba(0,0,0,.35)}
@@ -133,6 +134,7 @@ p{margin:0}
   <header id="top"></header>
   <button id="hint" data-act="hint"></button>
   <section id="stage">
+    <canvas id="gl" aria-hidden="true" hidden></canvas>
     <canvas id="map" tabindex="0" aria-label="Map of the continent. Arrow keys move between districts."></canvas>
     <div id="zoom"><button data-act="zoom:1" aria-label="Zoom in">+</button><button data-act="zoom:-1" aria-label="Zoom out">−</button></div>
     <div id="panel" hidden></div>
@@ -434,6 +436,8 @@ const appetite = n => Math.ceil((n.crews + regiments(n)) / 2);
 // ---- mills ----
 // Runs the crews can man this year: hunger halves them, the dynamo adds a third.
 const hands = n => Math.floor((n.hungry ? n.crews / 2 : n.crews) * (has(n, 'dynamo') ? 4 / 3 : 1));
+// True when the runs ordered outnumber the hands; an order above a mill's size is a standing order and asks for no extra crew.
+const shortHanded = n => MILL_KEYS.reduce((s, g) => s + Math.min(n.target[g], n.mills[g]), 0) > hands(n);
 // Mills are served in order. For each: what it found in store (had) and, if its order was not met, what stopped it (held).
 function runMills(n) {
   const left = { ...n.stock }, used = bag(ALL), made = bag(GOODS), runs = bag(MILL_KEYS), had = {}, held = {};
@@ -974,13 +978,28 @@ const line = (g, color, width, ...pts) => { g.strokeStyle = color; g.lineWidth =
 const flag = (g, color, x, y) => { line(g, '#2b2b26', 0.04, x, y, x, y - 0.5); g.fillStyle = color; g.beginPath(); g.moveTo(x, y - 0.5); g.lineTo(x + 0.36, y - 0.4); g.lineTo(x, y - 0.27); g.fill(); };
 const cityLevel = n => n.great ? Math.min(3, 1 + Math.floor(Object.values(n.mills).reduce((a, b) => a + b, 0) / 15)) : 0;
 
+// ---- marks shared by the flat and 3D maps ----
+function fortMark(g, n, strength, a, b) {
+  disc(g, 'rgba(30,30,20,.3)', a + 0.06, b + 0.17, 0.24, 0.08); box(g, '#cfc8b6', a - 0.17, b - 0.1, 0.2, 0.26); box(g, '#938c7c', a + 0.03, b - 0.1, 0.14, 0.26);
+  for (let k = 0; k < 3; k++) box(g, '#cfc8b6', a - 0.19 + k * 0.14, b - 0.18, 0.09, 0.09);
+  if (strength > 1) flag(g, n.color, a, b - 0.12);
+}
+const pipColor = (how, dry) => how === 'none' || dry ? '#7a6b5e' : how === 'cart' ? '#ffce4a' : '#fff';
+function pipMark(g, color, lvl, x, y) {
+  const w = 0.13 + lvl * 0.2;
+  g.strokeStyle = '#2a211a'; g.lineWidth = 0.25; g.beginPath(); g.moveTo(x - w + 0.13, y); g.lineTo(x + w - 0.13, y); g.stroke();
+  for (let k = 0; k <= lvl; k++) disc(g, color, x + (k - lvl / 2) * 0.2, y, 0.07);
+}
+
 // ---- the still layer ----
-function still(g, S, L) {
+function still(g, S, L, flat = false) {      // flat: only what lies on the ground, to be laid on the 3D land
   const { tiles } = S, me = S.nations[0], land = tiles.filter(t => t.own >= 0), ids = land.map(t => t.i), all = joined(ids);
   g.save(); g.translate(L.x, L.y); g.scale(L.R, L.R); g.lineCap = g.lineJoin = 'round';
+  if (!flat) {
   for (const [w, c] of [[2.5, 'rgba(120,205,200,.16)'], [1.7, 'rgba(140,218,208,.2)'], [0.95, 'rgba(170,232,218,.32)'], [0.36, 'rgba(255,255,255,.62)']]) { g.strokeStyle = c; g.lineWidth = w; g.stroke(all); }
   g.save(); g.translate(0.05, 0.27); g.fillStyle = '#4c3a2a'; g.fill(all); g.strokeStyle = '#4c3a2a'; g.lineWidth = 0.05; g.stroke(all); g.restore();
   g.save(); g.translate(0.02, 0.11); g.fillStyle = '#7f6343'; g.fill(all); g.restore();
+  }
   const look = t => t.r ? [t.r, t.lvl] : ['city', cityLevel(S.nations[t.own])];
   for (const t of land) {
     const [x, y] = MID[t.i], [k, lvl] = look(t);
@@ -1006,6 +1025,7 @@ function still(g, S, L) {
     g.stroke();
   }
   g.setLineDash([]); g.lineCap = 'round';
+  if (flat) { g.restore(); return; }
   const net = network(S, me);
   for (const t of land) {
     const [x, y] = MID[t.i], n = S.nations[t.own];
@@ -1015,11 +1035,10 @@ function still(g, S, L) {
   for (const great of [false, true]) for (const [n, rim] of rims) if (n.great === great) { g.strokeStyle = great ? 'rgba(255,255,255,.9)' : 'rgba(40,34,26,.35)'; g.lineWidth = great ? 0.3 : 0.12; g.stroke(rim); g.strokeStyle = great ? n.color : n.accord !== null ? S.nations[n.accord].color : n.color; g.lineWidth = great ? 0.19 : 0.08; if (!great && n.accord !== null) { g.lineWidth = 0.16; g.setLineDash([0.3, 0.25]); } g.stroke(rim); g.setLineDash([]); }
   for (const t of land) {
     const [x, y] = MID[t.i], n = S.nations[t.own];
-    if (t.fort) { const a = x + 0.52, b = y - 0.3; disc(g, 'rgba(30,30,20,.3)', a + 0.06, b + 0.17, 0.24, 0.08); box(g, '#cfc8b6', a - 0.17, b - 0.1, 0.2, 0.26); box(g, '#938c7c', a + 0.03, b - 0.1, 0.14, 0.26); for (let k = 0; k < 3; k++) box(g, '#cfc8b6', a - 0.19 + k * 0.14, b - 0.18, 0.09, 0.09); if (t.fort > 1) flag(g, n.color, a, b - 0.12); }
+    if (t.fort) fortMark(g, n, t.fort, x + 0.52, y - 0.3);
     if (n === me && t.i !== me.cap) {                // pips: district level; dark means its goods never leave
-      const how = delivery(S, me, t, net), dry = t.r === 'oil' && !has(me, 'drill'), w = 0.13 + t.lvl * 0.2;
-      g.strokeStyle = '#2a211a'; g.lineWidth = 0.25; g.beginPath(); g.moveTo(x - w + 0.13, y + 0.74); g.lineTo(x + w - 0.13, y + 0.74); g.stroke();
-      for (let k = 0; k <= t.lvl; k++) disc(g, how === 'none' || dry ? '#7a6b5e' : how === 'cart' ? '#ffce4a' : '#fff', x + (k - t.lvl / 2) * 0.2, y + 0.74, 0.07);
+      const how = delivery(S, me, t, net), dry = t.r === 'oil' && !has(me, 'drill');
+      pipMark(g, pipColor(how, dry), t.lvl, x, y + 0.74);
     }
   }
   g.restore();
@@ -1050,11 +1069,11 @@ function lanes(S) {                                    // ships sail between far
 function along(path, d) { const max = path.length - 1, p = Math.max(0, Math.min(max - 0.0001, d)), k = Math.floor(p), f = p - k, a = path[k], b = path[k + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, b[0] - a[0], b[1] - a[1]]; }
 const pingpong = (t, len) => { const p = t % (2 * len); return p < len ? [p, 1] : [2 * len - p, -1]; };
 // Six rendered headings, one for each way a line can run.
-function train(g, r, time) {
+function train(g, r, time, place = (x, y, draw) => draw()) {
   const len = r.path.length - 1; if (len < 1) return;
   const [d, way] = pingpong(time * 0.35 + r.shift, len), cars = [2, 1, 0].map(k => { const [x, y, dx, dy] = along(r.path, d - way * k * 0.29); return { k, x, y, a: (Math.round(Math.atan2(dy * way, dx * way) / (Math.PI / 3)) + 6) % 6 }; }).sort((a, b) => a.y - b.y);
-  for (const c of cars) cell(g, 'trains', r.tint * 12 + (c.k ? 6 : 0) + c.a, 6, 112, 112, c.x - 0.33, c.y - 0.42, 0.66, 0.66);
-  const e = cars.find(c => !c.k); puff(g, e.x, e.y - 0.28, time * 1.6 + r.shift, 0.6);
+  for (const c of cars) place(c.x, c.y, () => cell(g, 'trains', r.tint * 12 + (c.k ? 6 : 0) + c.a, 6, 112, 112, c.x - 0.33, c.y - 0.42, 0.66, 0.66));
+  const e = cars.find(c => !c.k); place(e.x, e.y, () => puff(g, e.x, e.y - 0.28, time * 1.6 + r.shift, 0.6));
 }
 function ship(g, r, time, steam) {
   const [d, way] = pingpong(time * 0.16 + r.shift, r.path.length - 1), [x, y, dx] = along(r.path, d), dir = dx * way < -0.01 ? -1 : 1;
@@ -1063,7 +1082,8 @@ function ship(g, r, time, steam) {
 }
 
 const still0 = { canvas: null, L: null, at: 0, S: null, trains: [], ships: [] };
-const refresh = () => { still0.L = null; };     // call when the game changes
+let liveSeen = null;
+const refresh = () => { still0.L = null; liveSeen = null; };     // call when the game changes
 function paint(g, S, width, height, dpr, view, sel, cover, time) {
   const L = layout(width, height, view, cover, sel), c = still0, now = performance.now();
   if (!c.canvas) c.canvas = document.createElement('canvas');
@@ -1088,6 +1108,126 @@ function paint(g, S, width, height, dpr, view, sel, cover, time) {
   if (sel >= 0) { const glow = 0.5 + Math.sin(time * 4) * 0.5; g.strokeStyle = '#1b1511'; g.lineWidth = 0.25; g.stroke(SHAPE[sel]); g.strokeStyle = '#fff'; g.lineWidth = 0.12 + glow * 0.04; g.stroke(SHAPE[sel]); }
   g.restore();
   return { L, settled };
+}
+
+// ---- the 3D map ----
+// Ground, rails and colour washes are painted flat and laid on the 3D land. Whatever must stay
+// legible over the scenery is drawn on the canvas above it, through the same camera.
+const LIVE_SEA = -0.22;
+const liveMid = i => MID[i];
+const flatPoint = (width, height, view, cover, sel, x, y) => { const L = layout(width, height, { ...view }, cover, sel); return [L.x + L.R * x, L.y + L.R * y]; };
+const flatCentre = (width, height, view) => { const L = layout(width, height, { ...view }); return [(width / 2 - L.x) / L.R, (height / 2 - L.y) / L.R]; };
+const flatView = (width, height, zoom, centre) => { const { R } = layout(width, height, { zoom, x: 0, y: 0 }); return { x: width / 2 - R * centre[0], y: height / 2 - R * centre[1] }; };
+
+// What the renderer needs to know about the land. The key changes only when the ground or scenery must.
+function liveWorld(S) {
+  const land = S.tiles.filter(t => t.own >= 0).map(t => ({ i: t.i, x: MID[t.i][0], y: MID[t.i][1], kind: t.r || 'city', lvl: t.r ? t.lvl : cityLevel(S.nations[t.own]), coast: sides(t.i).map(j => j < 0 || S.tiles[j].own < 0) }));
+  const key = JSON.stringify([Object.keys(PIC).length, S.nations.map(n => [n.color, n.great, n.accord]), S.tiles.map(t => [t.own, t.r, t.lvl, t.rail]), land.map(t => t.lvl)]);
+  const ground = (g, x, y, scale) => still(g, S, { R: scale, x: -x * scale, y: -y * scale }, true);
+  const coast = (g, x, y, scale) => {
+    const all = joined(land.map(t => t.i));
+    g.save(); g.scale(scale, scale); g.translate(-x, -y); g.lineCap = g.lineJoin = 'round';
+    for (const [width, colour] of [[2.5, 'rgba(120,205,200,.16)'], [1.7, 'rgba(140,218,208,.2)'], [0.95, 'rgba(170,232,218,.32)'], [0.36, 'rgba(255,255,255,.62)']]) { g.strokeStyle = colour; g.lineWidth = width; g.stroke(all); }
+    g.restore();
+  };
+  return { key, land, ground, coast };
+}
+
+function liveNotes(S) {
+  const land = S.tiles.filter(t => t.own >= 0), player = S.nations[0], reached = network(S, player), pips = new Map();
+  for (const t of land) if (t.own === 0 && t.i !== player.cap) pips.set(t.i, pipColor(delivery(S, player, t, reached), t.r === 'oil' && !has(player, 'drill')));
+  const rims = S.nations.map(n => ({ n, edges: land.filter(t => t.own === n.id).flatMap(t => sides(t.i).flatMap((j, k) => j < 0 || S.tiles[j].own !== n.id ? [{ i: t.i, pts: EDGE[t.i][k] }] : [])) }));
+  return { S, land, pips, rims, trains: routes(S), ships: lanes(S) };
+}
+
+// Names and markers with the screen boxes they fill. Drawing and taps share them.
+function liveMarks(g, eye, sel, seen) {
+  const { S, pips } = liveSeen, land = liveSeen.land.filter(t => seen.has(t.i)), marks = [], tall = [], names = [];
+  const mark = (i, x, y, up, shape, draw) => {
+    const [px, py] = eye.project(x, y, up), s = eye.pixelsPerUnit(x, y);
+    const boxes = shape.map(([l, t, r, b]) => [px + l * s, py + t * s, px + r * s, py + b * s]);
+    marks.push({ i, x, y, up, draw, boxes });
+    return boxes;
+  };
+  for (const t of land) {
+    const [x, y] = MID[t.i], n = S.nations[t.own];
+    if (t.i === n.cap) { const a = x + 0.02, b = y - 0.35; tall.push(...mark(t.i, a, b, 0.5, [[-0.03, -0.52, 0.36, 0.02]], () => flag(g, n.color, a, b))); }
+    if (t.fort) {
+      const a = x + 0.52, b = y - 0.3, walls = [-0.19, -0.18, 0.3, 0.26], pennant = [-0.02, -0.64, 0.36, -0.39];
+      tall.push(...mark(t.i, a, b, 0.2, t.fort > 1 ? [walls, pennant] : [walls], () => fortMark(g, n, t.fort, a, b)));
+    }
+    if (pips.has(t.i)) { const b = y + 0.74, w = 0.13 + t.lvl * 0.2; mark(t.i, x, b, 0.02, [[-w, -0.13, w, 0.13]], () => pipMark(g, pips.get(t.i), t.lvl, x, b)); }
+  }
+  marks.sort((a, b) => (a.i === sel) - (b.i === sel));       // the chosen district's markers go on top
+
+  const u = eye.scale, size = Math.round(Math.min(16, u * 0.3));
+  const font = `700 ${size}px sans-serif-condensed, "Roboto Condensed", "Arial Narrow", sans-serif`;
+  if (u > 30) {
+    g.font = font;
+    const rank = t => t.i === sel ? 0 : t.i === S.nations[t.own].cap ? 1 : t.own === 0 ? 2 : 3;
+    const meets = (a, list) => list.some(b => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]);
+    const taken = [];
+    for (const t of land.slice().sort((a, b) => rank(a) - rank(b))) {
+      const half = g.measureText(t.name).width / 2 + 2, above = [-0.5, 0.25], below = [0.55, 0];
+      // Each name has a usual place and a second one. A name with no room is left out.
+      const open = (t.r ? [above, below] : [below, above]).map(([dy, up]) => {
+        const [x, y] = eye.project(MID[t.i][0], MID[t.i][1] + dy, up);
+        return { i: t.i, name: t.name, x, y, boxes: [[x - half, y - size - 1, x + half, y + size * 0.35 + 1]] };
+      }).filter(p => !meets(p.boxes[0], taken));
+      const spot = open.find(p => !meets(p.boxes[0], tall)) ?? open[0];
+      if (spot) { names.push(spot); taken.push(spot.boxes[0]); }
+    }
+  }
+  return { marks, names, font };
+}
+
+// The district whose name or marker is under a tap, or -1. The chosen district comes first, then whatever is on top.
+function liveHit(g, S, eye, sel, px, py) {
+  if (!liveSeen || liveSeen.S !== S) liveSeen = liveNotes(S);
+  g.save();
+  const { marks, names } = liveMarks(g, eye, sel, new Set(eye.visible(S.tiles)));
+  g.restore();
+  const found = [...names, ...marks].filter(m => m.boxes.some(([l, t, r, b]) => px >= l && px <= r && py >= t && py <= b));
+  return (found.find(m => m.i === sel) ?? found.at(-1))?.i ?? -1;
+}
+
+function liveOverlay(g, S, eye, sel, time) {
+  if (!liveSeen || liveSeen.S !== S) liveSeen = liveNotes(S);
+  const notes = liveSeen, u = eye.scale, seen = new Set(eye.visible(S.tiles));
+  // Draws something made in map units at its projected place, sized for its distance.
+  const stand = (x, y, up, draw) => { const [px, py] = eye.project(x, y, up), s = eye.pixelsPerUnit(x, y); g.save(); g.translate(px, py); g.scale(s, s); g.translate(-x, -y); draw(); g.restore(); };
+  const run = (pts, on) => pts.forEach(([x, y], n) => { const [px, py] = eye.project(x, y); if (n || on) g.lineTo(px, py); else g.moveTo(px, py); });
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+
+  for (let i = 0; i < N; i++) if (S.tiles[i].own < 0 && (i * 7) % 3 === 0 && seen.has(i)) {
+    const p = (time * 0.12 + noise(i, 2)) % 1, x = MID[i][0] + p * 0.5 - 0.25 + (noise(i, 5) - 0.5) * 0.6, y = MID[i][1] + (noise(i, 6) - 0.5) * 0.6;
+    stand(x, y, LIVE_SEA, () => { g.lineWidth = 0.055; g.strokeStyle = `rgba(225,250,245,${(Math.sin(p * Math.PI) * 0.36).toFixed(3)})`; g.beginPath(); g.moveTo(x - 0.34, y); g.quadraticCurveTo(x - 0.17, y - 0.14, x, y); g.quadraticCurveTo(x + 0.17, y - 0.14, x + 0.34, y); g.stroke(); });
+  }
+
+  for (const great of [false, true]) for (const { n, edges } of notes.rims) if (n.great === great) {
+    g.beginPath(); for (const e of edges) if (seen.has(e.i)) run(e.pts);
+    g.strokeStyle = great ? 'rgba(255,255,255,.9)' : 'rgba(40,34,26,.35)'; g.lineWidth = (great ? 0.3 : 0.12) * u; g.stroke();
+    g.strokeStyle = great ? n.color : n.accord !== null ? S.nations[n.accord].color : n.color; g.lineWidth = (great ? 0.19 : 0.08) * u;
+    if (!great && n.accord !== null) { g.lineWidth = 0.16 * u; g.setLineDash([0.3 * u, 0.25 * u]); }
+    g.stroke(); g.setLineDash([]);
+  }
+
+  const { marks, names, font } = liveMarks(g, eye, sel, seen);
+
+  for (const r of notes.ships) { const [x, y] = along(r.path, pingpong(time * 0.16 + r.shift, r.path.length - 1)[0]); stand(x, y, LIVE_SEA, () => ship(g, r, time, S.year >= 1865)); }
+  for (const r of notes.trains) train(g, r, time, (x, y, draw) => stand(x, y, 0.03, draw));
+  for (const n of S.nations) if (n.great && !n.out) { const x = MID[n.cap][0] + 0.3, y = MID[n.cap][1] - 0.3; stand(x, y, 0.5, () => puff(g, x, y, time + n.id * 0.7)); }
+
+  if (sel >= 0) {
+    const glow = 0.5 + Math.sin(time * 4) * 0.5;
+    g.beginPath(); EDGE[sel].forEach((pts, k) => run(pts, k > 0)); g.closePath();
+    g.strokeStyle = '#1b1511'; g.lineWidth = 0.25 * u; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = (0.12 + glow * 0.04) * u; g.stroke();
+  }
+  // Names, then markers, go over everything that moves and over the selection ring.
+  g.font = font; g.textAlign = 'center'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,253,246,.9)'; g.fillStyle = '#221a14';
+  for (const p of names) { g.strokeText(p.name, p.x, p.y); g.fillText(p.name, p.x, p.y); }
+  for (const m of marks) stand(m.x, m.y, m.up, m.draw);
+  g.restore();
 }
 
 /* ===== art.js ===== */
@@ -1265,7 +1405,7 @@ function advice() {
   if (threat && S.year >= 1834) return ['army', `${threat.name}’s army is far stronger than yours. Raise regiments, or win a peace pact in Powers.`];
   if (n.favour === null && frees(S).length) return ['powers', 'Pick a favoured free state: goods you sell will win its goodwill.'];
   if (ALL.every(g => !n.trade[g])) return ['trade', `Your ${n.ships} ships are sitting empty. Set some orders, or tap Suggest.`];
-  if (MILL_KEYS.reduce((s, g) => s + n.target[g], 0) > n.crews) return ['works:mills', 'You have more mill work than crews. Hire a crew or cut a target.'];
+  if (shortHanded(n)) return ['works:mills', 'You have more mill work than crews. Hire a crew or cut a target.'];
   // Which raw good holds the mills back most, and is there anything to be done about it today?
   const need = wants(S, n), tight = RAW.filter(r => r !== 'oil' && need[r] > sup[r]).sort((a, b) => (sup[a] + n.stock[a] * 0.3) / need[a] - (sup[b] + n.stock[b] * 0.3) / need[b]).find(r => sources(r).some(o => !o.block && !short(n, o.cost).length));
   if (tight) return ['more:' + tight, `${LABEL[tight]} is holding your mills back. Tap to see how to get more.`];
@@ -1275,22 +1415,83 @@ function advice() {
 
 // ---- drawing the screen ----
 const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-let asked = false, drawnAt = 0;
-function drawMap() { refresh(); frame(); }
+let asked = false, drawnAt = 0, urgent = false;
+// The 3D map is an extra layer. The flat map draws while it loads, and whenever it cannot run.
+const liveMap = { three: null, state: 'loading', world: null, frames: 0, record: null };
+const liveOn = () => liveMap.state === 'live';
+const covered = () => $('sheet').hidden ? 0 : $('sheet').offsetHeight;
+const hurry = () => { urgent = true; frame(); };          // a moving map is drawn at once, not at the idle pace
+function drawMap() { refresh(); liveMap.world = null; hurry(); }
+
+// The one 3D camera for drawing, the overlay and taps.
+function liveAim() {
+  const c = $('map'), w = c.clientWidth, h = c.clientHeight, cover = covered(), seen = [sel, cover, w, h].join(), fresh = seen !== view.key;
+  const make = lift => liveMap.three.camera({ width: w, height: h, zoom: view.zoom, center: view.center, cover, sel, lift });
+  let eye = make(fresh ? undefined : view.lift);
+  if (fresh && sel >= 0) {                      // a district chosen from off screen is brought into view
+    const [x, y] = eye.project(...liveMid(sel));
+    if (x < 0 || x > w || y < 0) { view.center = liveMid(sel); eye = make(); }
+  }
+  view.zoom = eye.zoom; view.center = eye.center; view.lift = eye.lift; view.key = seen;
+  return eye;
+}
+// Moves the ground under (px, py) to (toX, toY) at the given zoom.
+function liveMove(zoom, px, py, toX = px, toY = py) {
+  const next = liveAim().zoomAt(zoom, px, py, toX, toY);
+  view.zoom = next.zoom; view.center = next.center; view.lift = next.lift; hurry();
+}
+// Names and markers stand above the ground, so a tap on one counts before the ground behind it.
+function liveTap(px, py) {
+  const eye = liveAim(), marked = liveHit($('map').getContext('2d'), S, eye, sel, px, py);
+  return marked >= 0 ? marked : eye.pick(px, py);
+}
+function liveSwitch(state) {
+  if (liveMap.state === 'flat') return;
+  const c = $('map'), w = c.clientWidth, h = c.clientHeight;
+  // Carry the place being looked at across, so a change of renderer does not move the player.
+  if (w && h && liveOn() && state !== 'live' && view.center) {
+    Object.assign(view, flatView(w, h, view.zoom, view.center));
+    if (sel >= 0) {                             // the chosen district stays in sight
+      const cover = covered(), [x, y] = flatPoint(w, h, view, cover, sel, ...liveMid(sel));
+      if (x < 0 || x > w || y < 0 || y > h - cover) Object.assign(view, flatView(w, h, view.zoom, liveMid(sel)));
+    }
+  }
+  if (w && h && !liveOn() && state === 'live') view.center = flatCentre(w, h, view);
+  liveMap.state = state; view.key = null; L = null; $('gl').hidden = state !== 'live';
+  if (state !== 'live' && liveMap.record) liveMap.record.fell = true;
+  if (state === 'flat' && liveMap.three) { try { liveMap.three.dispose(); } catch { /* already gone */ } liveMap.three = null; }
+  drawMap();
+}
+function liveDraw(g, ratio, time, now) {
+  try {
+    const eye = liveAim(), out = liveMap.three.draw(eye, liveMap.world ||= liveWorld(S), ratio);
+    if (out.painted !== null) g.canvas.dataset.paint = out.painted;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    liveOverlay(g, S, eye, sel, time);
+    const r = liveMap.record;                     // a moving picture is timed until the next picture starts
+    if (r) {
+      if (r.moved && r.last) r.samples.push([now - r.last, r.triangles]);
+      r.last = now; r.moved = out.moved; r.triangles = out.triangles;
+    }
+  } catch (err) { console.warn('The 3D map stopped: ' + err.message); liveSwitch('flat'); }
+}
 function frame() { if (!asked) { asked = true; requestAnimationFrame(tick); } }
 function tick(now) {
   asked = false;
-  if (!S || tab !== 'map' || document.hidden || !$('title').hidden) return;
-  if (now - drawnAt < 30 && !fingers.size) return frame();       // about 30 pictures a second is plenty, and kinder to the battery
-  drawnAt = now;
+  if (!S || tab !== 'map' || document.hidden || !$('title').hidden) { if (liveMap.record) liveMap.record.last = 0; return; }
+  if (!urgent && !fingers.size && !liveMap.record && now - drawnAt < 30) return frame();       // about 30 pictures a second is plenty, and kinder to the battery
+  drawnAt = now; urgent = false;
   const c = $('map'), w = c.clientWidth, h = c.clientHeight, d = Math.min(2.5, window.devicePixelRatio || 1);
-  if (!w || !h) return;
+  if (!w || !h) { if (liveMap.record) liveMap.record.last = 0; return; }
   if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
-  const out = paint(c.getContext('2d'), S, w, h, d, view, sel, $('sheet').hidden ? 0 : $('sheet').offsetHeight, calm?.matches ? 0.4 : now / 1000);
-  L = out.L;
-  if (!out.settled || (!calm?.matches && $('modal').hidden)) frame();
+  const g = c.getContext('2d'), time = calm?.matches ? 0.4 : now / 1000;
+  let settled = true;
+  if (liveOn()) liveDraw(g, d, time, now);
+  else { const out = paint(g, S, w, h, d, view, sel, covered(), time); L = out.L; settled = out.settled; }
+  liveMap.frames++;
+  if (!settled || liveMap.record || (!calm?.matches && $('modal').hidden)) frame();
 }
-document.addEventListener('visibilitychange', frame);
+document.addEventListener('visibilitychange', () => { if (liveMap.record) liveMap.record.last = 0; frame(); });   // a hidden page is a pause, not a slow picture
 function render() {
   if (!S) return;
   const n = me(), net = hauled(S, n).grain - appetite(n), used = RAW.reduce((s, r) => s + hauled(S, n)[r], 0);
@@ -1452,7 +1653,11 @@ const ACT = {
   more(g) { more(g); return true; },
   close() { sel = -1; force = null; }, shut, menu, home() { shut(); titleScreen(); }, resume() { const g = stored(); if (g) begin(g); },
   yes() { const f = pending; pending = null; shut(); if (f) f(); },
-  zoom(d) { zoomAt(+d > 0 ? 1.5 : 1 / 1.5, $('map').clientWidth / 2, $('map').clientHeight / 2); },
+  zoom(d) {
+    let x = $('map').clientWidth / 2, y = $('map').clientHeight / 2;
+    if (liveOn() && sel >= 0) [x, y] = liveAim().project(...liveMid(sel));      // the chosen district stays put
+    zoomAt(+d > 0 ? 1.5 : 1 / 1.5, x, y); view.key = null;
+  },
   howto() { modal(`<h2>How to play</h2>${HOWTO}<button class="go" data-act="shut">Close</button>`); },
   history() { modal(`<h2>Past news</h2><ul>${S.log.slice().reverse().map(x => `<li><b>${x.y}</b> ${esc(x.t)}</li>`).join('') || '<li>Nothing yet.</li>'}</ul><button class="go" data-act="shut">Close</button>`); },
   code() { modal(`<h2>Save code</h2><p class="note">Copy this text to move a game to another device, or paste one in and load it.</p><textarea id="codebox" aria-label="Save code" spellcheck="false">${S ? esc(JSON.stringify(S)) : ''}</textarea><p id="codemsg" class="small"></p><button class="go" data-act="loadcode">Load</button> ${S ? '<button class="act" data-act="copycode">Copy</button> ' : ''}<button class="act plain" data-act="shut">Close</button>`); },
@@ -1491,17 +1696,26 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) shut(); else if (S) { ACT.close(); render(); } } });
 
 // ---- map gestures ----
-function zoomAt(k, px, py) { const z = Math.max(1, Math.min(4, view.zoom * k)), r = z / view.zoom; view.x = px - (px - view.x) * r; view.y = py - (py - view.y) * r; view.zoom = z; frame(); }
-const fingers = new Map(); let moved = 0, spread0 = 0;
+function zoomAt(k, px, py, toX, toY) {
+  const z = Math.max(1, Math.min(4, view.zoom * k));
+  if (liveOn()) return liveMove(z, px, py, toX, toY);
+  const r = z / view.zoom; view.x = px - (px - view.x) * r; view.y = py - (py - view.y) * r; view.zoom = z; hurry();
+}
+const fingers = new Map(); let moved = 0, spread0 = 0, mid0 = null;
 const canvas = $('map');
 canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture?.(e.pointerId); if (!fingers.size) moved = 0; fingers.set(e.pointerId, [e.offsetX, e.offsetY]); spread0 = 0; });
 canvas.addEventListener('pointermove', e => {
   const p = fingers.get(e.pointerId); if (!p) return;
   const dx = e.offsetX - p[0], dy = e.offsetY - p[1]; moved += Math.abs(dx) + Math.abs(dy); fingers.set(e.pointerId, [e.offsetX, e.offsetY]);
-  if (fingers.size === 1) { if (moved > 8) { view.x += dx; view.y += dy; frame(); } }
-  else { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (spread0) zoomAt(d / spread0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); spread0 = d; moved = 99; }
+  if (fingers.size === 1) { if (moved > 8) { if (liveOn()) liveMove(view.zoom, p[0], p[1], e.offsetX, e.offsetY); else { view.x += dx; view.y += dy; hurry(); } } }
+  else {
+    const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+    // In 3D the ground between the fingers follows them. The flat map zooms about the midpoint.
+    if (spread0) zoomAt(d / spread0, ...(liveOn() ? [...mid0, x, y] : [x, y]));
+    spread0 = d; mid0 = [x, y]; moved = 99;
+  }
 });
-const lift = e => { const had = fingers.delete(e.pointerId); spread0 = 0; if (e.type === 'pointerup' && had && !fingers.size && moved <= 8 && S && L) { const t = S.tiles[tileAt(L, e.offsetX, e.offsetY)]; force = null; sel = t && t.own >= 0 && t.i !== sel ? t.i : -1; $('sheet').scrollTop = 0; render(); } };
+const lift = e => { const had = fingers.delete(e.pointerId); spread0 = 0; if (e.type === 'pointerup' && had && !fingers.size && moved <= 8 && S && (liveOn() || L)) { const t = S.tiles[liveOn() ? liveTap(e.offsetX, e.offsetY) : tileAt(L, e.offsetX, e.offsetY)]; force = null; sel = t && t.own >= 0 && t.i !== sel ? t.i : -1; $('sheet').scrollTop = 0; render(); } };
 canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
 canvas.addEventListener('keydown', e => { const k = { ArrowRight: 0, ArrowDown: 1, ArrowLeft: 3, ArrowUp: 5 }[e.key]; if (k === undefined || !S) return; e.preventDefault(); const from = sel < 0 ? me().cap : sel, to = sides(from)[k]; if (sel < 0) sel = from; else if (to >= 0 && S.tiles[to].own >= 0) sel = to; force = null; render(); });
@@ -1513,6 +1727,36 @@ const hot = window.claude?.hot;
 hot?.snapshot?.(() => (S ? { save: S } : {}));
 const boot = d => { let g = null; try { g = readSave(JSON.stringify(d.save)); } catch { /* nothing handed over */ } if (g) begin(g); else titleScreen(); };
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+
+// For tests: where things are on screen and how long frames take. It never hands out the game.
+function screenAt(x, y) {
+  const c = $('map'), r = c.getBoundingClientRect();
+  const [px, py] = liveOn() ? liveAim().project(x, y) : flatPoint(c.clientWidth, c.clientHeight, view, covered(), sel, x, y);
+  return [r.x + px, r.y + py];
+}
+window.brassMap = Object.freeze({
+  mode: () => liveMap.state,
+  frames: () => liveMap.frames,
+  point: screenAt,
+  district: i => screenAt(...liveMid(i)),
+  shown: () => liveOn() ? liveMap.three.visible() : [],
+  zoom: () => view.zoom,
+  record() { liveMap.record = { samples: [], last: 0, fell: !liveOn() }; hurry(); },
+  report() {
+    const r = liveMap.record; liveMap.record = null;
+    if (!r) return null;
+    const times = r.samples.map(s => s[0]).sort((a, b) => b - a), slow = times.slice(0, Math.ceil(times.length * 0.05));
+    const rate = list => list.length ? list.length * 1000 / list.reduce((s, v) => s + v, 0) : 0;
+    return { valid: !r.fell && times.length > 0, mode: liveMap.state, renderer: liveMap.three?.name ?? null, width: $('map').clientWidth, height: $('map').clientHeight,
+      pixelRatio: Math.min(2.5, window.devicePixelRatio || 1), samples: times.length, fps: rate(times), slowFps: rate(slow), triangles: Math.max(0, ...r.samples.map(s => s[1])) };
+  },
+});
+
+// The 3D renderer is a separate local file. If it cannot load or start, the flat map stays.
+const liveLoad = () => import('./live-map.js')
+  .then(m => { liveMap.three = m.createLiveMap($('gl'), { lost: () => liveSwitch('lost'), restored: () => liveSwitch('live'), failed: () => liveSwitch('flat') }); liveSwitch('live'); })
+  .catch(err => { console.warn('The 3D map is unavailable: ' + err.message); liveSwitch('flat'); });
+liveLoad();
 })();
 </script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
